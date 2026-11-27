@@ -1046,6 +1046,172 @@ body{background:var(--bg);display:block;overflow:hidden}
   .sheetmask .inner{max-width:none;border-radius:18px 18px 0 0}
 }
 
+/* =================================================================
+   v3 · 档案册索引 (Ledger)
+   一卷一行：编号 | 暗盒 | 型号 + 胶片条 + 器材 | 张数
+   去掉浮动卡片，改用发丝线分栏 —— 让页面像一本装订好的底片档案
+   ================================================================= */
+#mainpane{--rule:color-mix(in srgb,var(--text) 13%,transparent);--ink:var(--text)}
+
+/* 页头：三行收成一行半 */
+.led-bar{flex:0 0 auto;padding:24px 34px 0;background:transparent}
+.led-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-bottom:15px}
+.led-titles{min-width:0}
+.led-kicker{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;font-weight:600;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.led-kicker b{color:var(--c2);font-weight:700}
+.led-kicker em{font-style:normal;opacity:.5}
+.led-hline{display:flex;align-items:baseline;gap:14px;margin-top:9px}
+.led-h1{margin:0;font-size:27px;line-height:1;font-weight:600;letter-spacing:-.035em;color:var(--text)}
+.led-count{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;font-weight:500;
+  letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.led-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.led-search{margin:0 0 12px}
+#phone .led-search{border:none;border-bottom:1px solid var(--rule);border-radius:0;
+  background:transparent;box-shadow:none;padding:0 0 2px;gap:8px}
+#phone .led-search input{background:transparent;border:none;outline:none;font-size:15px;
+  font-weight:500;color:var(--text);padding:9px 0;letter-spacing:-.01em}
+#phone .led-search svg{color:var(--dim)}
+
+/* 筛选条：档案索引标签，不用药丸 */
+.led-sub{display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.led-chips{display:flex;align-items:center;gap:20px;overflow-x:auto;padding:0;flex:0 1 auto;scrollbar-width:none}
+.led-chips::-webkit-scrollbar{display:none}
+#phone .led-chips .chip{background:transparent;border:none;border-radius:0;padding:13px 0 12px;
+  font-size:12px;font-weight:500;color:var(--muted);position:relative;white-space:nowrap;box-shadow:none}
+#phone .led-chips .chip i{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;
+  margin-left:7px;color:var(--dim);font-style:normal;opacity:.85;letter-spacing:.02em}
+#phone .led-chips .chip.on{background:transparent;border:none;color:var(--text);font-weight:600}
+#phone .led-chips .chip.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--c2)}
+#phone .led-chips .chip.on i{color:var(--c2);opacity:1}
+.led-ctrl{display:flex;align-items:center;gap:16px;flex:0 0 auto;padding-left:8px}
+.led-ctrl .sortbtn{background:none;border:none;padding:0;font-family:inherit;font-size:11px;
+  font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.led-ctrl .sortbtn:hover{color:var(--text)}
+.led-ctrl .segmini{background:transparent;padding:0;gap:14px}
+.led-ctrl .segmini button{background:transparent;box-shadow:none;padding:0;font-size:11px;
+  color:var(--dim);position:relative;border-radius:0}
+.led-ctrl .segmini button.on{background:transparent;color:var(--text);font-weight:600;box-shadow:none}
+.led-ctrl .segmini button.on::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--ink)}
+
+/* 内容区 */
+.body.home{padding:0 34px 26px;gap:0}
+
+/* 列头 */
+.ledger-head{display:grid;grid-template-columns:104px 66px 1fr 78px;align-items:end;
+  padding:16px 8px 9px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;
+  font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.ledger-head span:last-child{text-align:right}
+
+/* 行 */
+.ledger{display:block;flex:1 0 auto}
+.arc-row{display:grid;grid-template-columns:104px 66px 1fr 78px;align-items:center;  padding:16px 8px;border-top:1px solid var(--rule);cursor:pointer;position:relative;
+  transition:background .16s ease,padding-left .16s ease}
+.arc-row:last-child{border-bottom:1px solid var(--rule)}
+.arc-row:hover{background:color-mix(in srgb,var(--text) 4%,transparent);padding-left:14px}
+.arc-row:active{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.arc-row:focus-visible{outline:2px solid var(--c2);outline-offset:-2px}
+.arc-no{display:flex;flex-direction:column;gap:5px;align-self:start;padding-top:3px}
+.arc-no b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:20px;font-weight:600;
+  line-height:1;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
+.arc-no span{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;font-weight:500;
+  line-height:1.15;letter-spacing:.03em;color:var(--dim);white-space:nowrap}
+.arc-can{display:flex;align-items:center;justify-content:flex-start}
+.arc-can .can{width:34px;height:66px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.22))}
+.arc-main{min-width:0;display:flex;flex-direction:column;gap:8px;padding-right:20px}
+.arc-head{display:flex;align-items:baseline;gap:10px;min-width:0}
+.arc-head strong{font-size:20px;font-weight:600;letter-spacing:-.025em;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arc-head em{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.arc-meta{font-size:10.5px;color:var(--muted);letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arc-exp{display:flex;flex-direction:column;align-items:flex-end;gap:4px;
+  align-self:stretch;justify-content:center;padding:0 0 0 16px;
+  border-left:1px solid var(--rule)}
+.arc-exp b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:18px;font-weight:600;
+  line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+.arc-exp span{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:8.5px;font-weight:500;
+  letter-spacing:.16em;color:var(--dim)}
+
+/* 胶片条：固定栅格高度的真实齿孔条 */
+.arc-strip{display:inline-block;align-self:flex-start;background:#0A0908;border-radius:2px;
+  padding:9px 0;position:relative;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.055),0 3px 12px rgba(20,18,16,.10)}
+.arc-strip::before,.arc-strip::after{content:"";position:absolute;left:6px;right:6px;height:2.5px;
+  background-image:repeating-linear-gradient(90deg,rgba(238,232,220,.40) 0 2px,transparent 2px 5.1px)}
+.arc-strip::before{top:3.5px}
+.arc-strip::after{bottom:3.5px}
+.arc-strip .fr{display:flex;gap:2px;padding:0 6px}
+.arc-strip img{flex:0 0 auto;width:auto;height:56px;aspect-ratio:3/2;object-fit:cover;
+  border-radius:1px;background:#1B1917}
+.arc-strip.fmt-half img{aspect-ratio:3/4}
+.arc-strip.fmt-120{padding:8px 0}
+.arc-strip.fmt-120::before,.arc-strip.fmt-120::after{display:none}
+.arc-strip.fmt-120 img{aspect-ratio:1/1;height:62px;border-radius:1.5px}
+.arc-strip .nil{height:24px;display:flex;align-items:center;font-size:9.5px;color:#4E4842;padding:0 8px}
+
+/* 拍立得库的相纸筛选：跟首页同一套索引标签，别一半药丸一半下划线 */
+#pchips{gap:20px;padding:2px 0 0;border-bottom:1px solid var(--rule)}
+#phone #pchips .chip{background:transparent;border:none;border-radius:0;padding:12px 0 11px;
+  font-size:12px;font-weight:500;color:var(--muted);position:relative;box-shadow:none}
+#phone #pchips .chip i{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;
+  margin-left:7px;color:var(--dim);font-style:normal;opacity:.85}
+#phone #pchips .chip.on{background:transparent;border:none;color:var(--text);font-weight:600}
+#phone #pchips .chip.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--c2)}
+#phone #pchips .chip.on i{color:var(--c2);opacity:1}
+
+/* 灯箱视图：白桌面上原来用了深色文案，浅色主题下几乎看不见 —— 改为跟随主题 */
+.lightdeck .row .rl strong{color:var(--text)}
+.lightdeck .row .rl em{color:var(--muted)}
+.lightdeck .row .rl span{color:var(--dim)}
+.lightdeck{border-radius:10px;padding:8px 16px}
+.lightdeck .row{padding:12px 0}
+.lightdeck .rr{overflow:hidden;padding-right:2px}
+
+/* 侧栏：更紧的排版 + 只有当前项留一道朱砂竖线 */
+#sidebar{padding:22px 14px 14px;gap:14px}
+.sb-brand{padding:2px 8px 2px}
+.sb-kicker{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;letter-spacing:.2em}
+.sb-title{font-size:16.5px;letter-spacing:-.02em}
+.sb-cta{padding:9px 12px;font-size:12.5px;border-radius:8px;letter-spacing:.01em}
+.sb-nav{gap:1px}
+.sb-item{padding:9px 10px;border-radius:7px;font-size:12.5px}
+#phone .sb-item.on,.sb-item.on{background:transparent;color:var(--text);font-weight:600;
+  box-shadow:inset 2px 0 0 var(--c2)}
+.sb-item.on i{color:var(--c2);opacity:1}
+.sb-th{width:22px;height:22px;border-radius:5px}
+.sb-sec{gap:8px}
+.sb-sec label{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;letter-spacing:.16em}
+.sb-foot{gap:1px}
+.sb-tip{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;line-height:1.7;
+  color:var(--dim);padding:10px 10px 0;letter-spacing:.02em}
+.sb-tip kbd{font-family:inherit;border:1px solid var(--line2);border-radius:3px;
+  padding:0 3px;font-size:9px;color:var(--muted);background:color-mix(in srgb,var(--text) 6%,transparent)}
+
+/* 窄屏：收成两行卡片，别把表格挤成一坨 */
+@media (max-width:740px){
+  .led-bar{padding:16px 16px 0}
+  .led-h1{font-size:22px}
+  .body.home{padding:0 16px 92px}
+  .led-sub{gap:10px}
+  .led-chips{gap:15px}
+  .ledger-head{display:none}
+  .arc-row{grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:6px 10px;padding:14px 2px}
+  .arc-no{grid-column:1;grid-row:1;flex-direction:row;align-items:baseline;gap:7px;padding-top:0}
+  .arc-no b{font-size:15px}
+  .arc-no span{font-size:9px}
+  .arc-no span:nth-of-type(2){display:none}
+  .arc-can{display:none}
+  .arc-main{grid-column:1/-1;grid-row:2;padding-right:0;gap:7px}
+  .arc-head strong{font-size:17px}
+  .arc-exp{grid-column:2;grid-row:1;align-self:center;padding-top:0;flex-direction:row;align-items:baseline;gap:3px}
+  .arc-exp b{font-size:13px}
+  .arc-strip{max-width:100%;overflow:hidden;padding:8px 0}
+  .arc-strip .fr{padding:0 5px}
+  .arc-strip img{height:42px}
+}
+
 </style>
 </head>
 <body>
@@ -1721,18 +1887,27 @@ function viewHome(){
   }
   const showSearch=ui.searchOpen||!!ui.q;
   app.innerHTML=
-   '<div class="bar">'+
-     '<div class="ed-head"><span class="ed-kicker">RED<b>FILM</b> ARCHIVE</span><h1 class="hero-title">胶卷档案</h1></div><div class="grow"></div>'+
-     '<button class="ic '+(showSearch?'on':'')+'" data-act="togglesearch" aria-label="搜索">'+icon('search')+'</button>'+
-     themeDotBtn()+
-     '<button class="ic" data-act="settings" aria-label="设置">'+icon('gear')+'</button></div>'+
-   '<div class="body fabpad">'+
-     (showSearch?'<div class="search">'+icon('search')+'<input id="q" placeholder="搜索型号、卷名、相机、地点、备注" value="'+esc(ui.q)+'">'+(ui.q?'<button class="clr" data-act="clrq">×</button>':'')+'</div>':'')+
-     (db.rolls.length?'<div class="chips" id="chips">'+chips+'</div>':'')+
-     (db.rolls.length?'<div class="statline"><span id="cnt"></span><div style="display:flex;align-items:center;gap:8px">'+
-       '<div class="segmini"><button class="'+(ui.rollView==='card'?'on':'')+'" data-act="rollview" data-v="card">画册</button><button class="'+(ui.rollView==='deck'?'on':'')+'" data-act="rollview" data-v="deck">灯箱</button></div>'+
-       '<button class="sortbtn" data-act="cyclesort">'+esc(sortLabel(ROLL_SORTS,ui.sort))+'</button></div></div>':'')+
-     '<div class="'+(ui.rollView==='deck'?'lightdeck':'archive-grid')+'" id="list"></div>'+
+   '<div class="led-bar">'+
+     '<div class="led-top">'+
+       '<div class="led-titles"><span class="led-kicker">RED<b>FILM</b> <em>· ARCHIVE</em></span>'+
+         '<div class="led-hline"><h1 class="led-h1">胶卷档案</h1>'+(db.rolls.length?'<span class="led-count" id="cnt"></span>':'')+'</div></div>'+
+       '<div class="led-tools">'+
+         '<button class="ic '+(showSearch?'on':'')+'" data-act="togglesearch" aria-label="搜索">'+icon('search')+'</button>'+
+         themeDotBtn()+
+         '<button class="ic" data-act="settings" aria-label="设置">'+icon('gear')+'</button>'+
+       '</div>'+
+     '</div>'+
+     (showSearch?'<div class="search led-search">'+icon('search')+'<input id="q" placeholder="搜索型号、卷名、相机、地点、备注" value="'+esc(ui.q)+'">'+(ui.q?'<button class="clr" data-act="clrq">×</button>':'')+'</div>':'')+
+     (db.rolls.length?'<div class="led-sub">'+
+       '<div class="chips led-chips" id="chips">'+chips+'</div>'+
+       '<div class="led-ctrl">'+
+         '<div class="segmini"><button class="'+(ui.rollView==='card'?'on':'')+'" data-act="rollview" data-v="card">画册</button><button class="'+(ui.rollView==='deck'?'on':'')+'" data-act="rollview" data-v="deck">灯箱</button></div>'+
+         '<button class="sortbtn" data-act="cyclesort">'+esc(sortLabel(ROLL_SORTS,ui.sort))+'</button>'+
+       '</div></div>':'')+
+   '</div>'+
+   '<div class="body fabpad home">'+
+     (db.rolls.length?'<div class="ledger-head"><span>NO.</span><span>暗盒</span><span>胶卷 · 胶片条 · 器材</span><span>张数</span></div>':'')+
+     '<div class="'+(ui.rollView==='deck'?'lightdeck':'ledger')+'" id="list"></div>'+
    '</div>'+
    bottomDock('new','新建胶卷');
   refreshList();
@@ -1753,6 +1928,8 @@ function refreshList(){
   if(ui.filter.indexOf('stock:')===0){const s=ui.filter.slice(6);list=list.filter(r=>(r.stock||'未命名').trim()===s);}
   list=list.filter(r=>matchRoll(r,ui.q));
   const cnt=document.getElementById('cnt');
+  const lh=document.querySelector('.ledger-head');
+  if(lh)lh.style.display=(list.length&&ui.rollView==='card')?'':'none';
   if(cnt)cnt.textContent=(ui.filter==='all'&&!ui.q)
     ? (db.rolls.length+' 卷 · '+db.photos.length+' 张 · '+allStocks().length+' 种型号')
     : (db.rolls.length+' 卷中的 '+list.length+' 卷');
@@ -1784,28 +1961,28 @@ function refreshList(){
     }).join('');
     return;
   }
+  const archNo={};
+  db.rolls.slice().sort((a,b)=>(a.addedAt||0)-(b.addedAt||0)).forEach((r,i)=>{archNo[r.id]=String(i+1).padStart(2,'0')});
   box.innerHTML=list.map((r,idx)=>{
     const ps=photosOf(r.id);
     const fmtCls=r.format==='半格'?' fmt-half':(r.format==='120'?' fmt-120':'');
-    const maxTh=r.format==='半格'?6:(r.format==='120'?4:5);
+    const maxTh=r.format==='半格'?8:(r.format==='120'?5:6);
     const th=ps.slice(0,maxTh);
     const strip=th.length
-      ? '<div class="mini'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="">').join('')+'</div></div>'
-      : '<div class="mini'+fmtCls+'"><div class="nil">还没有照片</div></div>';
+      ? '<div class="mini arc-strip'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="">').join('')+'</div></div>'
+      : '<div class="mini arc-strip'+fmtCls+'"><div class="nil">还没有照片</div></div>';
     const footMeta=[r.camera,r.lens,r.location].filter(Boolean).join(' · ')||'未填写器材与地点';
-    return '<div class="rcard" data-act="roll" data-id="'+r.id+'">'+
-      '<div class="rcard-top">'+
-        '<div class="rcard-idx">NO.'+String(list.length-idx).padStart(2,'0')+' <span>'+esc(r.format||'135')+(r.iso?' / ISO '+esc(r.iso):'')+'</span></div>'+
-        '<div class="rcard-date">'+esc(dateLabel(r.date))+'</div>'+
+    return '<div class="arc-row" data-act="roll" data-id="'+r.id+'">'+
+      '<div class="arc-no"><b>'+archNo[r.id]+'</b>'+
+        '<span>'+esc(r.format||'135')+(r.iso?' · ISO '+esc(r.iso):'')+'</span>'+
+        '<span>'+esc(dateLabel(r.date))+'</span></div>'+
+      '<div class="arc-can">'+canister(r.stock,r.iso)+'</div>'+
+      '<div class="arc-main">'+
+        '<div class="arc-head"><strong>'+esc(r.stock||'未命名')+'</strong><em>'+esc(r.title||'')+'</em></div>'+
+        strip+
+        '<div class="arc-meta">'+esc(footMeta)+'</div>'+
       '</div>'+
-      '<div class="rcard-mid">'+
-        '<div class="rcard-can">'+canister(r.stock,r.iso)+'</div>'+
-        '<div class="rcard-main">'+
-          '<div class="rcard-title"><strong>'+esc(r.stock||'未命名')+'</strong><em>'+esc(r.title||'')+'</em></div>'+
-          strip+
-        '</div>'+
-      '</div>'+
-      '<div class="rcard-foot"><span>'+esc(footMeta)+'</span><b>'+ps.length+' EXP</b></div>'+
+      '<div class="arc-exp"><b>'+ps.length+'</b><span>EXP</span></div>'+
     '</div>';
   }).join('');
 }
@@ -3844,7 +4021,7 @@ function renderSidebar(){
       '<button class="sb-item" data-act="export"><span>导出同步备份</span><i>JSON</i></button>'+
       '<button class="sb-item" data-act="importjson"><span>导入手机备份</span><i>合并</i></button>'+
       '<button class="sb-item'+(route.name==='settings'?' on':'')+'" data-act="settings"><span>设置与数据</span><i>⚙</i></button>'+
-      '<div class="sb-tip">支持拖入本地照片导入 · 看图支持 ← → 方向键与 Esc 返回</div>'+
+      '<div class="sb-tip"><kbd>←</kbd><kbd>→</kbd> 看图 · <kbd>Esc</kbd> 返回<br>拖入照片即导入</div>'+
     '</div>';
 }
 
