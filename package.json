@@ -1,0 +1,25 @@
+{
+  "name": "redfilm-desktop",
+  "version": "2.0.0",
+  "description": "RedFilm Windows 桌面版胶片与拍立得收纳软件",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable nsis"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.redfilm.desktop",
+    "productName": "RedFilm",
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "icon.png"
+    }
+  }
+}
