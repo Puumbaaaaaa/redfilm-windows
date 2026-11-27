@@ -2,10 +2,11 @@
   "name": "redfilm-desktop",
   "version": "2.0.0",
   "description": "RedFilm Windows 桌面版胶片与拍立得收纳软件",
+  "author": "Dasha",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win portable nsis"
+    "build:win": "electron-builder --win portable nsis --publish never"
   },
   "devDependencies": {
     "electron": "^31.0.0",
