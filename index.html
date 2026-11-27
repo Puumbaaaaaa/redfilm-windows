@@ -246,9 +246,6 @@ textarea.inp{resize:none;line-height:1.5}
 .glabel{font-size:10.5px;color:#746D65;margin-top:8px;letter-spacing:.04em}
 
 /* ---------- PLD 拍立得收纳库 ---------- */
-.pldmode{display:flex;gap:4px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.055);border-radius:10px;padding:3px;flex:0 0 auto}
-.pldmode button{flex:1;background:none;border:none;border-radius:7px;padding:6px 0;font-size:11.5px;color:#8E877E;font-family:inherit;cursor:pointer;transition:.14s}
-.pldmode button.on{background:rgba(255,255,255,.1);color:#F1ECE3;font-weight:500}
 
 /* 7种实体相纸精确物理比例 */
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:4px 0 6px;align-items:end}
@@ -345,8 +342,8 @@ textarea.inp{resize:none;line-height:1.5}
 .albstack .st0{transform:rotate(-8deg) translateX(-16px)}
 .albstack .st1{transform:rotate(6deg) translateX(16px)}
 .albstack .st2{transform:rotate(-1deg) scale(1.04);z-index:2}
-.albcard strong{font-size:13px;font-weight:500;color:#EFEAE1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.albcard span{font-size:10.5px;color:#7D766E}
+.albcard strong{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.albcard span{font-size:10.5px;color:var(--muted)}
 
 /* PLD 详情 3D 双面翻看 */
 #polarView{position:absolute;inset:0;background:#0B0A09;display:flex;flex-direction:column;z-index:20}
@@ -667,6 +664,8 @@ body{background:#0E0E0D}
 #phone .ic svg{width:15px;height:15px;stroke-width:1.75}
 #phone .ic:active{opacity:.5;transform:scale(.94)}
 #phone .ic.on{background:var(--c2);border-color:var(--c2);color:var(--pri-fg)}
+/* 横幅 / 全屏看图上的按钮：底色被内联改成半透明黑，图标必须跟着回到浅色 */
+#phone .ic[style*="rgba(0,0,0"]{color:#F6F3EC;border-color:rgba(255,255,255,.16)}
 .thdotbtn{
   width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
   background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
@@ -771,17 +770,7 @@ body{background:#0E0E0D}
   background-image:repeating-linear-gradient(90deg,rgba(246,244,239,.92) 0 2.6px,transparent 2.6px 4.6px);
 }
 
-/* 拍立得视图切换：干净下划线 */
-#phone .pldmode{
-  display:flex;gap:22px;padding:0 2px;background:transparent;border:none;
-  border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;
-}
-#phone .pldmode button{
-  flex:0 0 auto;background:transparent;border:none;border-radius:0;
-  padding:6px 0 9px;font-size:13px;font-weight:500;color:var(--muted);position:relative;
-}
-#phone .pldmode button.on{color:var(--text)}
-#phone .pldmode button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--c2)}
+
 
 /* 输入框与按钮：瑞士极简建筑感 */
 #phone .search, #phone .inp{
@@ -1075,7 +1064,7 @@ body{background:var(--bg);display:block;overflow:hidden}
 
 /* 筛选条：档案索引标签，不用药丸 */
 .led-sub{display:flex;align-items:center;justify-content:space-between;gap:18px;
-  padding:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  padding:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);min-height:49px}
 .led-chips{display:flex;align-items:center;gap:20px;overflow-x:auto;padding:0;flex:0 1 auto;scrollbar-width:none}
 .led-chips::-webkit-scrollbar{display:none}
 #phone .led-chips .chip{background:transparent;border:none;border-radius:0;padding:13px 0 12px;
@@ -1094,6 +1083,14 @@ body{background:var(--bg);display:block;overflow:hidden}
   color:var(--dim);position:relative;border-radius:0}
 .led-ctrl .segmini button.on{background:transparent;color:var(--text);font-weight:600;box-shadow:none}
 .led-ctrl .segmini button.on::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--ink)}
+.led-ctrl .vsep{flex:0 0 auto;width:1px;height:12px;background:var(--rule)}
+.led-chips.more{mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%)}
+.led-titles.fill{flex:1 1 auto}
+.led-h1.ellip{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 拍立得库：同一套页头，内容左缘与标题对齐 */
+#phone .body.pld{padding:14px 34px 28px}
 
 /* 内容区 */
 .body.home{padding:0 34px 26px;gap:0}
@@ -1196,6 +1193,9 @@ body{background:var(--bg);display:block;overflow:hidden}
   .body.home{padding:0 16px 92px}
   .led-sub{gap:10px}
   .led-chips{gap:15px}
+  #phone .body.pld{padding:12px 16px 88px}
+  .pldsub .led-ctrl{gap:9px;padding-left:6px}
+  .pldsub .vsep{display:none}
   .ledger-head{display:none}
   .arc-row{grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:6px 10px;padding:14px 2px}
   .arc-no{grid-column:1;grid-row:1;flex-direction:row;align-items:baseline;gap:7px;padding-top:0}
@@ -1847,7 +1847,7 @@ function render(){
   fitStrips();
   renderSidebar();
 }
-window.addEventListener('resize',()=>fitStrips());
+window.addEventListener('resize',()=>{fitStrips();markChips();});
 
 function topChrome(){
   const cur=UI_THEMES.find(x=>x.id===(db.prefs&&db.prefs.theme))||UI_THEMES[0];
@@ -1877,6 +1877,14 @@ function themeDotBtn(){
 const ROLL_SORTS=[['date','拍摄时间 ↓'],['added','入库时间 ↓'],['count','张数 ↓']];
 const POLAR_SORTS=[['date','拍摄时间 ↓'],['added','入库时间 ↓']];
 function sortLabel(arr,k){return (arr.find(x=>x[0]===k)||arr[0])[1]}
+// 索引标签溢出时右缘渐隐，提示还能横向滚动；滚到底后取消
+function markChips(){
+  document.querySelectorAll('.led-chips').forEach(el=>{
+    const more=()=>el.classList.toggle('more',el.scrollWidth-el.clientWidth-el.scrollLeft>1);
+    if(!el._mk){el._mk=1;el.addEventListener('scroll',more,{passive:true});}
+    more();
+  });
+}
 
 function viewHome(){
   if(ui.lib==='polar'||ui.lib==='instax'){viewPolar();return;}
@@ -1897,7 +1905,7 @@ function viewHome(){
          '<button class="ic" data-act="settings" aria-label="设置">'+icon('gear')+'</button>'+
        '</div>'+
      '</div>'+
-     (showSearch?'<div class="search led-search">'+icon('search')+'<input id="q" placeholder="搜索型号、卷名、相机、地点、备注" value="'+esc(ui.q)+'">'+(ui.q?'<button class="clr" data-act="clrq">×</button>':'')+'</div>':'')+
+     (showSearch?'<div class="search led-search">'+icon('search')+'<input id="q" placeholder="搜索型号、卷名、相机、地点、备注" value="'+esc(ui.q)+'"><button class="clr" data-act="clrq" aria-label="清除搜索">×</button></div>':'')+
      (db.rolls.length?'<div class="led-sub">'+
        '<div class="chips led-chips" id="chips">'+chips+'</div>'+
        '<div class="led-ctrl">'+
@@ -1910,7 +1918,7 @@ function viewHome(){
      '<div class="'+(ui.rollView==='deck'?'lightdeck':'ledger')+'" id="list"></div>'+
    '</div>'+
    bottomDock('new','新建胶卷');
-  refreshList();
+  refreshList();markChips();
   const q=document.getElementById('q');
   if(q){q.addEventListener('input',()=>{ui.q=q.value;refreshList();});if(ui.searchOpen&&!ui.q)q.focus();}
 }
@@ -2636,38 +2644,50 @@ function viewPolar(){
   if(types.length)chips+=types.map(t=>'<div class="chip'+(ui.pfilter==='type:'+t.k?' on':'')+'" data-act="pfilter" data-k="'+esc('type:'+t.k)+'">'+esc((PLD_SPEC[t.k]||{}).label||t.k)+'<i>'+t.n+'</i></div>').join('');
   const showSearch=ui.psearchOpen||!!ui.pq;
   const isIx=(activeInstantBrand()==='instax');
+  const isAlbums=!curAlb&&ui.pldView==='albums';
+  const viewSw=curAlb?'':
+    '<div class="segmini"><button class="'+(ui.pldView==='grid'?'on':'')+'" data-act="pldview" data-v="grid">网格</button>'+
+    '<button class="'+(ui.pldView==='box'?'on':'')+'" data-act="pldview" data-v="box">收纳盒</button>'+
+    '<button class="'+(ui.pldView==='albums'?'on':'')+'" data-act="pldview" data-v="albums">主题相册</button></div>';
+  const sortBtn=isAlbums?'':'<button class="sortbtn" data-act="cyclepsort">'+esc(sortLabel(POLAR_SORTS,ui.psort))+'</button>';
+  // 页头与首页同一套：kicker + 标题 + 统计 / 上下发丝线之间放「相纸索引标签 | 视图切换 · 排序」
   app.innerHTML=
-   '<div class="bar">'+
-     (curAlb
-       ? '<button class="ic" data-act="exitalbum">'+icon('back')+'</button><h1 class="sm">'+esc(curAlb.name)+'</h1><div class="grow"></div>'
-       : '<div class="ed-head"><span class="ed-kicker">RED<b>FILM</b> INSTANT</span><h1 class="hero-title">'+(isIx?'instax':'宝丽来')+'</h1></div><div class="grow"></div>')+
-     '<button class="ic '+(showSearch?'on':'')+'" data-act="togglepsearch" aria-label="搜索">'+icon('search')+'</button>'+
-     themeDotBtn()+
-     '<button class="ic" data-act="settings" aria-label="设置">'+icon('gear')+'</button></div>'+
-   '<div class="body fabpad">'+
-     (!curAlb?
-       '<div class="pldmode">'+
-         '<button class="'+(ui.pldView==='grid'?'on':'')+'" data-act="pldview" data-v="grid">网格</button>'+
-         '<button class="'+(ui.pldView==='box'?'on':'')+'" data-act="pldview" data-v="box">收纳盒</button>'+
-         '<button class="'+(ui.pldView==='albums'?'on':'')+'" data-act="pldview" data-v="albums">主题相册</button>'+
-       '</div>':'')+
-     (showSearch?'<div class="search">'+icon('search')+'<input id="pq" placeholder="搜索标题、相纸、地点、备注" value="'+esc(ui.pq)+'">'+(ui.pq?'<button class="clr" data-act="clrpq">×</button>':'')+'</div>':'')+
-     (ui.pldView!=='albums'&&bList.length?'<div class="chips" id="pchips">'+chips+'</div>':'')+
-     (ui.pldView!=='albums'&&bList.length?'<div class="statline"><span id="pcnt"></span><button class="sortbtn" data-act="cyclepsort">'+esc(sortLabel(POLAR_SORTS,ui.psort))+'</button></div>':'')+
+   '<div class="led-bar">'+
+     '<div class="led-top">'+
+       (curAlb
+         ? '<button class="ic" data-act="exitalbum" aria-label="返回">'+icon('back')+'</button>'+
+           '<div class="led-titles fill"><span class="led-kicker">RED<b>FILM</b> <em>· ALBUM</em></span>'+
+           '<div class="led-hline"><h1 class="led-h1 ellip">'+esc(curAlb.name)+'</h1><span class="led-count" id="pcnt"></span></div></div>'
+         : '<div class="led-titles"><span class="led-kicker">RED<b>FILM</b> <em>· INSTANT</em></span>'+
+           '<div class="led-hline"><h1 class="led-h1">'+(isIx?'instax':'宝丽来')+'</h1>'+(bList.length?'<span class="led-count" id="pcnt"></span>':'')+'</div></div>')+
+       '<div class="led-tools">'+
+         '<button class="ic '+(showSearch?'on':'')+'" data-act="togglepsearch" aria-label="搜索">'+icon('search')+'</button>'+
+         themeDotBtn()+
+         '<button class="ic" data-act="settings" aria-label="设置">'+icon('gear')+'</button>'+
+       '</div>'+
+     '</div>'+
+     (showSearch?'<div class="search led-search">'+icon('search')+'<input id="pq" placeholder="搜索标题、相纸、地点、备注" value="'+esc(ui.pq)+'"><button class="clr" data-act="clrpq" aria-label="清除搜索">×</button></div>':'')+
+     ((bList.length||isAlbums)?'<div class="led-sub pldsub">'+
+       (isAlbums||!bList.length?'':'<div class="chips led-chips" id="pchips">'+chips+'</div>')+
+       '<div class="led-ctrl">'+viewSw+(viewSw&&sortBtn?'<i class="vsep"></i>':'')+sortBtn+'</div>'+
+     '</div>':'')+
+   '</div>'+
+   '<div class="body fabpad pld">'+
      '<div id="plist" style="flex:1;display:flex;flex-direction:column"></div>'+
    '</div>'+
    bottomDock(ui.pldView==='albums'&&!curAlb?'newalbum':'shot', ui.pldView==='albums'&&!curAlb?'新建主题相册':'上传拍立得 / 宝丽来');
-  refreshPolar();
+  refreshPolar();markChips();
   const pq=document.getElementById('pq');
   if(pq){pq.addEventListener('input',()=>{ui.pq=pq.value;refreshPolar();});if(ui.psearchOpen&&!ui.pq)pq.focus();}
 }
 
 function refreshPolar(){
   const box=document.getElementById('plist');if(!box)return;
+  const cnt=document.getElementById('pcnt');
+  if(cnt&&ui.pldView==='albums'&&!ui.activeAlbum)cnt.textContent=(db.albums?db.albums.length:0)+' 本相册';
   if(ui.pldView==='albums'&&!ui.activeAlbum){renderAlbums(box);return;}
   const bList=brandPolars(), isIx=(activeInstantBrand()==='instax');
   const list=filteredPolars();
-  const cnt=document.getElementById('pcnt');
   if(cnt)cnt.textContent=(ui.pfilter==='all'&&!ui.pq&&!ui.activeAlbum)
     ? (bList.length+' 张 · '+allPTypes().length+' 种相纸')
     : ('共显示 '+list.length+' 张');

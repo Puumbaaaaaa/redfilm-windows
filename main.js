@@ -17,6 +17,11 @@ function createWindow() {
     }
   });
   win.loadFile('index.html');
+  // 页面 <title> 会覆盖窗口标题；窗口标题固定为应用名
+  win.on('page-title-updated', (e) => {
+    e.preventDefault();
+    win.setTitle('RedFilm 胶片与拍立得暗房');
+  });
 }
 
 app.whenReady().then(() => {
