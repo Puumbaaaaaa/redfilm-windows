@@ -1277,13 +1277,28 @@ body{background:var(--bg);display:block;overflow:hidden}
   .pnav button:disabled:hover{background:rgba(255,255,255,.08)}
 }
 
-/* ==== 网格统一比例：真实相纸比例只留给详情页 ==== */
-.pgrid .pcard .pframe{position:relative;aspect-ratio:4/5 !important;padding:0 !important;overflow:hidden;background:color-mix(in srgb,var(--text) 7%,var(--surface))}
-.pgrid .pcard .pframe .pimg{position:absolute;left:0;right:0;top:0;bottom:0;aspect-ratio:auto !important;height:auto !important;min-height:0;background:#0B0A09}
-.pgrid .pcard .pframe .pimg img{width:100%;height:100%;object-fit:contain;display:block}
-.pgrid .pcard .pframe .pshell-inner{position:absolute;inset:0;padding:0 !important}
-.pgrid .pcard .pframe .pshell-inner img{width:100%;height:100%;object-fit:contain;display:block}
-.pgrid .pcard .pframe.rawscan{padding:0 !important}
+/* ==== 网格：保持照片原比例（同宽、高度自然、不裁不拉伸） ==== */
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start;gap:18px 16px}
+.pgrid .pcard .pframe{
+  aspect-ratio:auto !important;padding:0 !important;height:auto !important;
+  background:transparent;box-shadow:none;overflow:visible;border-radius:0;
+}
+.pgrid .pcard .pframe .pimg{
+  position:static !important;inset:auto !important;height:auto !important;
+  aspect-ratio:auto !important;background:transparent;
+}
+.pgrid .pcard .pframe .pimg img{
+  width:100%;height:auto;object-fit:contain;display:block;
+  border-radius:2px;box-shadow:0 8px 20px rgba(0,0,0,.45);
+}
+.pgrid .pcard .pframe .pshell-inner{
+  position:static !important;inset:auto !important;padding:0 !important;height:auto !important;
+}
+.pgrid .pcard .pframe .pshell-inner img{
+  width:100%;height:auto;object-fit:contain;display:block;
+  border-radius:2px;box-shadow:0 8px 20px rgba(0,0,0,.45);
+}
+.pgrid .pcard .pframe .pcap{display:none !important}
 .pgrid .pcard.widecard{grid-column:auto;max-width:none;margin:0}
 
 /* ==== 选择态 ==== */
@@ -2613,7 +2628,7 @@ function onPickBatch(e,target){
 }
 /* ---------- 媒体库：原图落盘 + 双档缩略图 ---------- */
 const RFAPI = (typeof window !== 'undefined' && window.RF) ? window.RF : null;
-let APP_VERSION = '2.2.0';   // 运行时会被主进程的 app.getVersion() 覆盖
+let APP_VERSION = '2.2.1';   // 运行时会被主进程的 app.getVersion() 覆盖
 const MEDIA_OK = !!(RFAPI && RFAPI.importFile);
 const mediaUrlOf = (sha, ext) => 'redfilm://media/' + sha.slice(0, 2) + '/' + sha + ext;
 const thumbUrlOf = (sha, kind) => 'redfilm://thumb/' + sha + '_' + kind + '.webp';
