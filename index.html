@@ -2563,6 +2563,7 @@ function onPickBatch(e,target){
 }
 /* ---------- 媒体库：原图落盘 + 双档缩略图 ---------- */
 const RFAPI = (typeof window !== 'undefined' && window.RF) ? window.RF : null;
+let APP_VERSION = '2.1.0';   // 运行时会被主进程的 app.getVersion() 覆盖
 const MEDIA_OK = !!(RFAPI && RFAPI.importFile);
 const mediaUrlOf = (sha, ext) => 'redfilm://media/' + sha.slice(0, 2) + '/' + sha + ext;
 const thumbUrlOf = (sha, kind) => 'redfilm://thumb/' + sha + '_' + kind + '.webp';
@@ -3944,9 +3945,38 @@ function viewSettings(){
      '<div class="glabel">危险操作</div>'+
      '<button class="setrow" data-act="clear" style="color:#E08862">清空全部数据<span>可短时撤销</span></button>'+
      '<div class="glabel">关于</div>'+
-     '<div class="setrow">版本<span>RedFilm v2.0 · PLD Lab</span></div>'+
+     '<div class="setrow">版本<span>RedFilm v'+esc(APP_VERSION)+' · PLD Lab</span></div>'+
    '</div>';
   fillMediaInfo();
+}
+
+/* ---------- 升级守卫：版本变了就自动备份一次（不弹窗、不阻塞） ---------- */
+async function upgradeGuard(){
+  const hasData=!!((db.rolls&&db.rolls.length)||(db.photos&&db.photos.length)||(db.polars&&db.polars.length));
+  // 老版本没有 appVersion 字段：有数据就当作从 2.0.0 升级，先备份一次
+  const prev=(db && (db.appVersion || (db.prefs && db.prefs.appVersion))) || (hasData?'2.0.0':'');
+  if(prev===APP_VERSION)return;
+  let backed='';
+  if(prev && hasData && MEDIA_OK && RFAPI.autoBackup){
+    try{
+      const photos=db.photos.map(p=>{
+        if(!(p.sha&&p.ext))return p;
+        const o=Object.assign({},p);delete o.src;delete o.full;o.media='disk';return o;
+      });
+      const manifest=JSON.stringify({
+        app:'RedFilm',format:6,createdAt:new Date().toISOString(),from:prev,to:APP_VERSION,
+        rolls:db.rolls,photos,polars:db.polars,albums:db.albums,prefs:db.prefs||{}
+      });
+      const seen=new Set(),media=[];
+      photos.forEach(p=>{if(p.sha&&p.ext&&!seen.has(p.sha)){seen.add(p.sha);media.push({sha:p.sha,ext:p.ext});}});
+      const r=await RFAPI.autoBackup(manifest,media);
+      if(r&&r.ok)backed=' · 旧数据已备份';
+    }catch(e){}
+  }
+  db.appVersion=APP_VERSION;
+  db.prefs=Object.assign(db.prefs||{},{appVersion:APP_VERSION});
+  try{await save();}catch(e){}
+  if(prev)toast('已升级到 v'+APP_VERSION+backed);
 }
 
 async function exportBackup(dest){
@@ -4507,6 +4537,8 @@ if (location.search.indexOf('rfdebug=1') >= 0) {
     if(['day','warm','off'].includes(db.prefs.lamp))ui.lamp=db.prefs.lamp;
   }
   applyTheme((db.prefs&&db.prefs.theme)||'gallery');
+  try{APP_VERSION=(await RFAPI.appVersion())||APP_VERSION;}catch(e){}
+  await upgradeGuard();
   try{history.replaceState({route:{name:'home'},lib:ui.lib},'');}catch(e){}
   render();
   playSplash();

@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('RF', {
   saveImage: (buf, name, ext, dest) => ipcRenderer.invoke('media:save-image', buf, name, ext, dest),
   deleteSource: (p) => ipcRenderer.invoke('media:delete-source', p),
   info: () => ipcRenderer.invoke('media:info'),
+  appVersion: () => ipcRenderer.invoke('app:version'),
+  autoBackup: (manifest, media) => ipcRenderer.invoke('backup:auto', manifest, media),
   backupExport: (manifest, media, dest) => ipcRenderer.invoke('backup:export', manifest, media, dest),
   backupImport: (src) => ipcRenderer.invoke('backup:import', src)
 });

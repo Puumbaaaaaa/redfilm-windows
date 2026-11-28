@@ -209,6 +209,24 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('app:version', () => app.getVersion());
+
+  // 升级时自动备份到 userData/backups，不弹窗
+  ipcMain.handle('backup:auto', async (_e, manifestJson, mediaList) => {
+    ensureDirs();
+    const dir = path.join(app.getPath('userData'), 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const dest = path.join(dir, 'auto-' + stamp + '.redfilm');
+    const entries = [{ name: 'manifest.json', data: Buffer.from(String(manifestJson), 'utf8') }];
+    for (const it of mediaList || []) {
+      const fp = path.join(mediaRoot(), bucketOf(it.sha), it.sha + it.ext);
+      if (fs.existsSync(fp)) entries.push({ name: 'media/' + bucketOf(it.sha) + '/' + it.sha + it.ext, filePath: fp });
+    }
+    const res = zip.writeZip(dest, entries);
+    return { ok: true, path: dest, bytes: res.bytes, media: entries.length - 1 };
+  });
+
   ipcMain.handle('media:info', async () => {
     ensureDirs();
     const count = (dir) => {
