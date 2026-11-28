@@ -183,6 +183,10 @@ body{
 .badges{position:absolute;right:3px;bottom:3px;display:flex;gap:2px;pointer-events:none}
 .bdg{width:14px;height:14px;border-radius:50%;background:rgba(12,11,10,.76);display:grid;place-items:center;font-size:8px;color:var(--accentText)}
 .bdg.nt{color:var(--amber)}
+.bdg.rj{color:#fff;background:rgba(230,69,50,.92);font-weight:700;font-size:9px;width:16px;height:16px}
+.ostrip .cell.rej img,.grid .gcell.rej img{opacity:.55;filter:grayscale(.55) contrast(.95)}
+.ostrip .cell.rej::before,.grid .gcell.rej::before{content:"";position:absolute;inset:0;z-index:1;
+  box-shadow:inset 0 0 0 2px rgba(230,69,50,.55);pointer-events:none}
 .chk{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:rgba(12,11,10,.65);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:10px;display:grid;place-items:center;pointer-events:none}
 .picked .chk{background:var(--accent);border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
@@ -1240,7 +1244,7 @@ let ui={
   lib:'rolls',
   q:'', searchOpen:false, filter:'all', sort:'date',
   pq:'', psearchOpen:false, pfilter:'all', psort:'date', pldView:'grid', activeAlbum:null,
-  tab:'strip', favOnly:false, orgMode:false, orgSel:[],
+  tab:'strip', hideReject:false, orgMode:false, orgSel:[],
   sel:[], swapIdx:-1, newSel:[], newSwapIdx:-1, isoManual:false,
   cols:4, margin:24, stamp:true, foldOpen:false, indexStyle:'paper', exportFrame:'gallery', lamp:'day', rollView:'card',
   frame:'bare', shotType:'mini', scanMode:'full', camZoom:1
@@ -1564,7 +1568,7 @@ function seed(){
       const p=pal[(i+k)%pal.length];
       db.photos.push({
         id:uid(),rollId:r.id,src:grad(p[0],p[1],p[2],W,H),frame:k+1,
-        fav:(i===0&&(k===1||k===4)),
+        reject:(i===0&&k===4),
         note:(i===0&&k===1)?'傍晚四点半的巷口逆光':'',
         w:W,h:H
       });
@@ -1596,7 +1600,7 @@ function seed(){
 /* ---------- 通用辅助 ---------- */
 function roll(id){return db.rolls.find(r=>r.id===id)}
 function photosOf(id){return db.photos.filter(p=>p.rollId===id).sort((a,b)=>a.frame-b.frame)}
-function visiblePhotosOf(id){const ps=photosOf(id);return ui.favOnly?ps.filter(p=>p.fav):ps;}
+function visiblePhotosOf(id){const ps=photosOf(id);return ui.hideReject?ps.filter(p=>!p.reject):ps;}
 function coverOf(r){const ps=photosOf(r.id);if(r.coverId){const c=ps.find(p=>p.id===r.coverId);if(c)return c.src}return ps[0]?ps[0].src:null}
 function perStripOf(fmt){return fmt==='半格'?6:(fmt==='120'?3:4)}
 function dateLabel(d){return d?String(d).replace('-','.'):'未标注'}
@@ -1999,8 +2003,8 @@ function refreshList(){
 function viewRoll(id){
   const r=roll(id);if(!r){go('home',{},{replace:true});return;}
   const allPs=photosOf(id);
-  const favCount=allPs.filter(p=>p.fav).length;
-  if(ui.favOnly&&favCount===0)ui.favOnly=false;
+  const rejCount=allPs.filter(p=>p.reject).length;
+  if(ui.hideReject&&rejCount===0)ui.hideReject=false;
   const ps=visiblePhotosOf(id);
   const cv=coverOf(r);
   const short=[r.camera,r.lens,r.format,r.iso?'ISO '+r.iso:''].filter(Boolean).join(' · ');
@@ -2027,7 +2031,7 @@ function viewRoll(id){
      '<div class="tabbar">'+
        '<div class="tabs"><b class="'+(ui.tab==='strip'?'on':'')+'" data-act="tab" data-t="strip">胶片条</b><b class="'+(ui.tab==='grid'?'on':'')+'" data-act="tab" data-t="grid">九宫格</b></div>'+
        '<div class="tabtools">'+
-         (favCount?'<button class="miniact '+(ui.favOnly?'on':'')+'" data-act="togglefavonly">★ '+favCount+'</button>':'')+
+         (rejCount?'<button class="miniact '+(ui.hideReject?'on':'')+'" data-act="togglereject" title="索引图会自动排除这些帧">'+(ui.hideReject?'显示全部':'废片 '+rejCount)+'</button>':'')+
          (allPs.length?'<button class="miniact '+(ui.orgMode?'on':'')+'" data-act="toggleorg">'+(ui.orgMode?'退出整理':'整理')+'</button>':'')+
        '</div>'+
      '</div>'+
@@ -2037,7 +2041,7 @@ function viewRoll(id){
          ? '<div class="hint">'+(ui.orgMode
              ? '点选帧后可批量删除；选中单帧可前后移位调顺序'
              : ('共 '+ps.length+' 帧 · '+Math.ceil(ps.length/per)+' 条'+esc(r.format||'135')+'胶片 · 点任意一帧查看大图'))+'</div>'
-         : '<div style="font-size:12px;color:#6E6862;text-align:center;padding:24px 0">'+(ui.favOnly?'这卷还没有收藏的帧。':'这卷还没有照片，点「补照片」从相册里挑。')+'</div>')+
+         : '<div style="font-size:12px;color:#6E6862;text-align:center;padding:24px 0">'+(ui.hideReject?'废片已隐藏，这卷暂时没有别的帧。':'这卷还没有照片，点「补照片」从相册里挑。')+'</div>')+
      '</div>'+
    '</div>'+
    (ui.orgMode
@@ -2051,8 +2055,8 @@ function viewRoll(id){
 }
 
 function badgesHTML(p){
-  if(!p.fav&&!p.note)return '';
-  return '<div class="badges">'+(p.fav?'<span class="bdg">★</span>':'')+(p.note?'<span class="bdg nt">✎</span>':'')+'</div>';
+  if(!p.reject&&!p.note)return '';
+  return '<div class="badges">'+(p.reject?'<span class="bdg rj">✕</span>':'')+(p.note?'<span class="bdg nt">✎</span>':'')+'</div>';
 }
 function filmStrip(items,slots,fmt,rowIdx){
   const n=slots||items.length||perStripOf(fmt);
@@ -2073,7 +2077,7 @@ function filmStrip(items,slots,fmt,rowIdx){
     const p=items[i];
     if(p){
       const picked=ui.orgMode&&ui.orgSel.includes(p.id);
-      cells+='<div class="cell'+(picked?' picked':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
+      cells+='<div class="cell'+(picked?' picked':'')+(p.reject?' rej':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
         '<img src="'+p.src+'" alt="">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
     }else{cells+='<div class="cell blank"></div>';}
   }
@@ -2099,7 +2103,7 @@ function gridHTML(ps){
   if(!ps.length)return '';
   return '<div class="grid">'+ps.map(p=>{
     const picked=ui.orgMode&&ui.orgSel.includes(p.id);
-    return '<div class="gcell'+(picked?' picked':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
+    return '<div class="gcell'+(picked?' picked':'')+(p.reject?' rej':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
       '<img src="'+p.src+'" alt="">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
   }).join('')+'</div>';
 }
@@ -2117,14 +2121,14 @@ function viewPhoto(id){
     '<div class="stage"><img id="pimg" src="'+p.src+'" alt="">'+
       '<div class="pbar">'+
         '<button class="ic" data-pact="closephoto" style="background:rgba(0,0,0,.5)" aria-label="返回">'+icon('back')+'</button>'+
-        '<span>'+(idx+1)+' / '+ps.length+(ui.favOnly?' · 收藏':'')+'</span>'+
+        '<span>'+(idx+1)+' / '+ps.length+(p.reject?' · 废片':'')+'</span>'+
         '<button class="ic" data-pact="delphoto" data-id="'+p.id+'" style="background:rgba(0,0,0,.5);color:#F0997B" aria-label="删除此帧">'+icon('trash')+'</button>'+
       '</div></div>'+
     '<div class="sheet"><div class="t1">'+esc(r.stock||'')+' · '+esc(r.title||'')+'</div>'+
       '<div class="t2">'+esc(r.camera||'')+(r.camera?' · ':'')+esc(dateLabel(r.date))+' · 第 '+p.frame+' 帧</div>'+
       (p.note?'<div class="pnotebox" data-pact="pnote" data-id="'+p.id+'">'+esc(p.note)+'</div>':'')+
       '<div class="acts">'+
-        '<button class="act '+(p.fav?'on':'')+'" data-pact="fav" data-id="'+p.id+'">'+(p.fav?'★ 已收藏':'☆ 收藏')+'</button>'+
+        '<button class="act '+(p.reject?'on':'')+'" data-pact="reject" data-id="'+p.id+'">'+(p.reject?'✕ 已标废片':'✕ 标为废片')+'</button>'+
         '<button class="act '+(isCover?'on':'')+'" data-pact="setcover" data-id="'+p.id+'">'+(isCover?'当前封面':'设为封面')+'</button>'+
         '<button class="act '+(p.note?'on':'')+'" data-pact="pnote" data-id="'+p.id+'">'+(p.note?'编辑备注':'加备注')+'</button>'+
         '<button class="act" data-pact="exportphoto" data-id="'+p.id+'">导出加框</button>'+
@@ -2136,9 +2140,9 @@ function viewPhoto(id){
     const b=e.target.closest('[data-pact]');if(!b)return;
     const a=b.dataset.pact;
     if(a==='closephoto'){el.remove();if(route.name==='roll')viewRoll(route.id);}
-    else if(a==='fav'){
-      p.fav=!p.fav;save();
-      if(ui.favOnly&&!p.fav){
+    else if(a==='reject'){
+      p.reject=!p.reject;save();
+      if(ui.hideReject&&p.reject){
         const left=visiblePhotosOf(r.id);
         if(!left.length){el.remove();viewRoll(r.id);return;}
         viewPhoto(left[Math.min(idx,left.length-1)].id);
@@ -2488,7 +2492,7 @@ function rrect(x,px,py,w,h,r){
 }
 function buildIndex(id,scale){
   scale=scale||1;
-  const r=roll(id),ps=photosOf(id);if(!r)return Promise.resolve(null);
+  const r=roll(id),ps=photosOf(id).filter(p=>!p.reject);if(!r)return Promise.resolve(null);
   const style=ui.indexStyle||'paper';
   const fmt=r.format||'135', is120=(fmt==='120'), isHalf=(fmt==='半格');
   const cols=Math.max(2,ui.cols), pad=Math.round((ui.margin+28)*scale);
@@ -2564,12 +2568,6 @@ function buildIndex(id,scale){
           if(is120&&!isMuseum){
             x.fillStyle='rgba(239,159,39,.72)';x.font='600 '+Math.max(8,Math.round(11*scale))+'px -apple-system,Helvetica,Arial';
             x.textAlign='center';x.fillText(String(base+i+1),cx+cellW/2,sy+rail*0.66);x.textAlign='left';
-          }
-          // 接触印相模式：给收藏帧画经典红蜡笔圈选标记！
-          if(style==='contact'&&pObj&&pObj.fav){
-            x.save();x.strokeStyle='#E64532';x.lineWidth=Math.max(2,4*scale);
-            x.beginPath();x.ellipse(cx+cellW/2,cy+cellH/2,cellW*0.48,cellH*0.46,-0.06,0,Math.PI*2);x.stroke();
-            x.restore();
           }
         }
         if(!is120&&!isMuseum){
@@ -3826,9 +3824,9 @@ document.addEventListener('click',async e=>{
   }
 
   /* 胶卷详情与整理 */
-  if(a==='roll'){ui.tab='strip';ui.favOnly=false;ui.orgMode=false;ui.orgSel=[];go('roll',{id:id});return;}
+  if(a==='roll'){ui.tab='strip';ui.hideReject=false;ui.orgMode=false;ui.orgSel=[];go('roll',{id:id});return;}
   if(a==='import'){go('import',{id:id});return;}
-  if(a==='index'){ui.foldOpen=false;go('index',{id:id});return;}
+  if(a==='index'){if(!photosOf(id).filter(p=>!p.reject).length){toast('这卷的帧都标成废片了，索引图没有可用帧');return;}ui.foldOpen=false;go('index',{id:id});return;}
   if(a==='photo'){viewPhoto(id);return;}
   if(a==='filter'){
     ui.filter=el.dataset.k;
@@ -3836,7 +3834,7 @@ document.addEventListener('click',async e=>{
     refreshList();return;
   }
   if(a==='tab'){ui.tab=el.dataset.t;viewRoll(route.id);return;}
-  if(a==='togglefavonly'){ui.favOnly=!ui.favOnly;ui.orgSel=[];viewRoll(route.id);return;}
+  if(a==='togglereject'){ui.hideReject=!ui.hideReject;ui.orgSel=[];viewRoll(route.id);return;}
   if(a==='toggleorg'){ui.orgMode=!ui.orgMode;ui.orgSel=[];viewRoll(route.id);return;}
   if(a==='orgpick'){
     const i=ui.orgSel.indexOf(id);if(i>=0)ui.orgSel.splice(i,1);else ui.orgSel.push(id);
