@@ -1277,29 +1277,47 @@ body{background:var(--bg);display:block;overflow:hidden}
   .pnav button:disabled:hover{background:rgba(255,255,255,.08)}
 }
 
-/* ==== 网格：保持照片原比例（同宽、高度自然、不裁不拉伸） ==== */
-.pgrid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start;gap:18px 16px}
-.pgrid .pcard .pframe{
-  aspect-ratio:auto !important;padding:0 !important;height:auto !important;
-  background:transparent;box-shadow:none;overflow:visible;border-radius:0;
+/* ==== 网格：资源管理器式缩略图（同尺寸格子 · 图缩放入格 · 不裁不拉 · 下面带文件名） ==== */
+.pgrid,.boxgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));align-items:start;gap:20px 16px}
+.pcard,.boxcard{display:flex;flex-direction:column;gap:7px;min-width:0}
+.pgrid .pcard .pframe,.boxgrid .boxcard .pframe{
+  position:relative;width:100%;aspect-ratio:1/1 !important;padding:0 !important;height:auto !important;
+  background:transparent;box-shadow:none;border-radius:0;overflow:visible;
+  display:flex;align-items:center;justify-content:center;
 }
-.pgrid .pcard .pframe .pimg{
-  position:static !important;inset:auto !important;height:auto !important;
-  aspect-ratio:auto !important;background:transparent;
+.pgrid .pcard .pframe .pimg,.boxgrid .boxcard .pframe .pimg,
+.pgrid .pcard .pframe .pshell-inner,.boxgrid .boxcard .pframe .pshell-inner{
+  position:absolute !important;inset:0 !important;width:auto !important;height:auto !important;
+  padding:0 !important;background:transparent !important;
+  display:flex;align-items:center;justify-content:center;
 }
-.pgrid .pcard .pframe .pimg img{
-  width:100%;height:auto;object-fit:contain;display:block;
-  border-radius:2px;box-shadow:0 8px 20px rgba(0,0,0,.45);
+.pgrid .pcard .pframe img,.boxgrid .boxcard .pframe img{
+  width:auto !important;height:auto !important;
+  max-width:100%;max-height:100%;
+  object-fit:contain;display:block;border-radius:2px;
+  box-shadow:0 5px 14px rgba(0,0,0,.42);
 }
-.pgrid .pcard .pframe .pshell-inner{
-  position:static !important;inset:auto !important;padding:0 !important;height:auto !important;
+.pgrid .pcard .pframe .pcap,.boxgrid .boxcard .pframe .pcap{display:none !important}
+/* 网格里只留照片本身：清掉实体外壳的描边、卡套反光、亚克力角点 */
+.pgrid .pcard .pframe,.boxgrid .boxcard .pframe,
+.pgrid .pcard .pframe.pshell,.boxgrid .boxcard .pframe.pshell{
+  border:none !important;outline:none !important;background:transparent !important;box-shadow:none !important;
 }
-.pgrid .pcard .pframe .pshell-inner img{
-  width:100%;height:auto;object-fit:contain;display:block;
-  border-radius:2px;box-shadow:0 8px 20px rgba(0,0,0,.45);
+.pgrid .pcard .pframe::before,.pgrid .pcard .pframe::after,
+.boxgrid .boxcard .pframe::before,.boxgrid .boxcard .pframe::after{display:none !important}
+.pgrid .pcard .pframe .pimg::before,.pgrid .pcard .pframe .pimg::after,
+.pgrid .pcard .pframe .pshell-inner::before,.pgrid .pcard .pframe .pshell-inner::after{display:none !important}
+.pgrid .pcard .pframe .acdot,.boxgrid .boxcard .pframe .acdot{display:none !important}
+/* 网格里任何装饰性描边/反光条一律禁用，只保留照片本身的投影 */
+.pgrid .pcard .pframe *,.boxgrid .boxcard .pframe *{border:none !important;background-image:none !important}
+.pgrid .pcard .pframe *::before,.pgrid .pcard .pframe *::after,
+.boxgrid .boxcard .pframe *::before,.boxgrid .boxcard .pframe *::after{display:none !important}
+.pcard.widecard{grid-column:auto;max-width:none;margin:0}
+.fname{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;line-height:1.3;
+  color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:0 2px;
 }
-.pgrid .pcard .pframe .pcap{display:none !important}
-.pgrid .pcard.widecard{grid-column:auto;max-width:none;margin:0}
 
 /* ==== 选择态 ==== */
 .pcard{position:relative;cursor:pointer}
@@ -2628,7 +2646,7 @@ function onPickBatch(e,target){
 }
 /* ---------- 媒体库：原图落盘 + 双档缩略图 ---------- */
 const RFAPI = (typeof window !== 'undefined' && window.RF) ? window.RF : null;
-let APP_VERSION = '2.2.1';   // 运行时会被主进程的 app.getVersion() 覆盖
+let APP_VERSION = '2.2.2';   // 运行时会被主进程的 app.getVersion() 覆盖
 const MEDIA_OK = !!(RFAPI && RFAPI.importFile);
 const mediaUrlOf = (sha, ext) => 'redfilm://media/' + sha.slice(0, 2) + '/' + sha + ext;
 const thumbUrlOf = (sha, kind) => 'redfilm://thumb/' + sha + '_' + kind + '.webp';
@@ -2977,8 +2995,10 @@ function refreshPolar(){
   const pick=!!ui.pickMode;
   box.innerHTML='<div class="pgrid">'+list.map(p=>{
     const on=pick&&ui.pickIds.indexOf(p.id)>=0;
+    const label=p.name||p.title||('P'+(p.frame||'')+'-'+(p.type||''));
     return '<div class="pcard'+(p.type==='wide'?' widecard':'')+(on?' sel':'')+'" data-act="'+(pick?'picktoggle':'polardetail')+'" data-id="'+p.id+'">'+
-      polarFrame(p)+(pick?'<span class="pickdot">'+(on?'✓':'')+'</span>':'')+'</div>';
+      polarFrame(p)+(pick?'<span class="pickdot">'+(on?'✓':'')+'</span>':'')+
+      '</div>';
   }).join('')+'</div>'+
   (pick
     ? '<div class="pickbar"><span class="cnt">已选 '+ui.pickIds.length+' / 9</span>'+
