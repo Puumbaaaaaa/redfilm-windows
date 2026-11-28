@@ -1243,6 +1243,16 @@ body{background:var(--bg);display:block;overflow:hidden}
     background:color-mix(in srgb,var(--text) 38%,transparent);
   }
   #phone .pickers,#phone .chips,#phone .presetrow,#phone .led-chips{cursor:grab}
+  .pickwrap{display:flex;align-items:center;gap:6px}
+  .pickwrap .pickers{flex:1;min-width:0}
+  .picknav{
+    flex:0 0 auto;width:30px;height:30px;border-radius:50%;cursor:pointer;
+    border:1px solid var(--line2);background:var(--surface);color:var(--text);
+    font-size:17px;line-height:1;display:grid;place-items:center;
+    transition:background .15s,border-color .15s,opacity .15s;
+  }
+  .picknav:hover{background:var(--surface2);border-color:var(--text)}
+  .picknav:active{opacity:.6}
   #phone .pickers.dragging,#phone .chips.dragging,#phone .presetrow.dragging,#phone .led-chips.dragging{
     cursor:grabbing;user-select:none;
   }
@@ -2482,7 +2492,11 @@ function viewNew(id){
    '<h1 class="sm">'+(id?'编辑胶卷':'新建胶卷')+'</h1></div>'+
    '<div class="body">'+
      '<div class="field"><label>选择暗盒 *</label>'+
-       '<div class="pickers">'+picks.map(p=>'<div class="pk'+(cur===p[0]?' on':'')+'" data-act="pickstock" data-f="f-stock" data-v="'+esc(p[0])+'" data-iso="'+esc(p[1])+'">'+canister(p[0],p[1])+'<span>'+esc(p[0])+'</span></div>').join('')+'</div>'+
+       '<div class="pickwrap">'+
+         '<button class="picknav" data-act="pickscroll" data-dir="-1" aria-label="向左翻">‹</button>'+
+         '<div class="pickers">'+picks.map(p=>'<div class="pk'+(cur===p[0]?' on':'')+'" data-act="pickstock" data-f="f-stock" data-v="'+esc(p[0])+'" data-iso="'+esc(p[1])+'">'+canister(p[0],p[1])+'<span>'+esc(p[0])+'</span></div>').join('')+'</div>'+
+         '<button class="picknav" data-act="pickscroll" data-dir="1" aria-label="向右翻">›</button>'+
+       '</div>'+
        '<input class="inp" id="f-stock" placeholder="或直接输入型号（如 Portra 400）" value="'+esc(cur)+'"></div>'+
      '<div class="two">'+
        '<div class="field"><label>ISO</label><input class="inp" id="f-iso" placeholder="400" value="'+esc(r?r.iso:'')+'"></div>'+
@@ -4039,6 +4053,14 @@ document.addEventListener('click',async e=>{
     refreshIndexPreview(id);return;
   }
   if(a==='new'){go('new');return;}
+  if(a==='pickscroll'){
+    const box=el.parentElement&&el.parentElement.querySelector('.pickers');
+    if(box){
+      const step=Math.max(240,Math.round(box.clientWidth*0.8));
+      box.scrollBy({left:(Number(el.dataset.dir)||1)*step,behavior:'smooth'});
+    }
+    return;
+  }
   if(a==='lib'){ui.lib=el.dataset.v;ui.pfilter='all';ui.activeAlbum=null;go('home',{},{replace:true});return;}
   if(a==='polar'){ui.lib=activeInstantBrand();go('home');return;}
 
