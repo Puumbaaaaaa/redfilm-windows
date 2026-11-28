@@ -2563,7 +2563,7 @@ function onPickBatch(e,target){
 }
 /* ---------- 媒体库：原图落盘 + 双档缩略图 ---------- */
 const RFAPI = (typeof window !== 'undefined' && window.RF) ? window.RF : null;
-let APP_VERSION = '2.1.0';   // 运行时会被主进程的 app.getVersion() 覆盖
+let APP_VERSION = '2.1.1';   // 运行时会被主进程的 app.getVersion() 覆盖
 const MEDIA_OK = !!(RFAPI && RFAPI.importFile);
 const mediaUrlOf = (sha, ext) => 'redfilm://media/' + sha.slice(0, 2) + '/' + sha + ext;
 const thumbUrlOf = (sha, kind) => 'redfilm://thumb/' + sha + '_' + kind + '.webp';
@@ -4382,9 +4382,16 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(a==='clear'){
-    openConfirm({title:'清空全部数据？',desc:'将删除本机所有胶卷、照片、拍立得与相册（4 秒内可点撤销恢复）。',okText:'确认清空',danger:true,onOk:()=>{
+    openConfirm({title:'清空全部数据？',desc:'将删除本机所有胶卷、照片、拍立得与相册，并清空媒体库里的原图与缩略图（4 秒内可撤销）。',okText:'确认清空',danger:true,onOk:()=>{
       const snap=cloneDb();db={rolls:[],photos:[],polars:[],albums:[],prefs:db.prefs,v:5};save();
-      go('home');toast('已清空全部数据',()=>{db=snap;save();go('home');});
+      let undone=false;
+      go('home');toast('已清空全部数据',()=>{undone=true;db=snap;save();go('home');});
+      if(MEDIA_OK&&RFAPI.purgeMedia){
+        setTimeout(()=>{
+          if(undone)return;
+          RFAPI.purgeMedia().then(()=>toast('原图与缩略图已清空')).catch(()=>{});
+        },6000);
+      }
     }});return;
   }
   if(a==='demo'){

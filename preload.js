@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('RF', {
   deleteSource: (p) => ipcRenderer.invoke('media:delete-source', p),
   info: () => ipcRenderer.invoke('media:info'),
   appVersion: () => ipcRenderer.invoke('app:version'),
+  purgeMedia: () => ipcRenderer.invoke('media:purge'),
   autoBackup: (manifest, media) => ipcRenderer.invoke('backup:auto', manifest, media),
   backupExport: (manifest, media, dest) => ipcRenderer.invoke('backup:export', manifest, media, dest),
   backupImport: (src) => ipcRenderer.invoke('backup:import', src)

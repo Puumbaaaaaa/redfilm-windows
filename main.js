@@ -209,6 +209,15 @@ function registerIpc() {
     }
   });
 
+  // 清空媒体库（原图 + 缩略图）；备份目录不动
+  ipcMain.handle('media:purge', async () => {
+    const rm = (d) => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (e) {} };
+    rm(mediaRoot());
+    rm(thumbRoot());
+    ensureDirs();
+    return { ok: true };
+  });
+
   ipcMain.handle('app:version', () => app.getVersion());
 
   // 升级时自动备份到 userData/backups，不弹窗
