@@ -1107,7 +1107,8 @@ body{background:var(--bg);display:block;overflow:hidden}
 
 /* 行 */
 .ledger{display:block;flex:1 0 auto}
-.arc-row{display:grid;grid-template-columns:104px 66px 1fr 78px;align-items:center;  padding:16px 8px;border-top:1px solid var(--rule);cursor:pointer;position:relative;
+.arc-row{display:grid;grid-template-columns:104px 66px 1fr 78px;align-items:center;
+  content-visibility:auto;contain-intrinsic-size:auto 132px;  padding:16px 8px;border-top:1px solid var(--rule);cursor:pointer;position:relative;
   transition:background .16s ease,padding-left .16s ease}
 .arc-row:last-child{border-bottom:1px solid var(--rule)}
 .arc-row:hover{background:color-mix(in srgb,var(--text) 4%,transparent);padding-left:14px}
@@ -1983,7 +1984,15 @@ function viewHome(){
    bottomDock('new','新建胶卷');
   refreshList();markChips();
   const q=document.getElementById('q');
-  if(q){q.addEventListener('input',()=>{ui.q=q.value;refreshList();});if(ui.searchOpen&&!ui.q)q.focus();}
+  if(q){
+    let t=null;
+    q.addEventListener('input',()=>{
+      ui.q=q.value;
+      clearTimeout(t);
+      t=setTimeout(()=>refreshList(),110);   // 打字时不再每个字符重建一次列表
+    });
+    if(ui.searchOpen&&!ui.q)q.focus();
+  }
 }
 function matchRoll(r,q){
   if(!q)return true;
@@ -2021,7 +2030,7 @@ function refreshList(){
       const maxTh=r.format==='半格'?8:(r.format==='120'?4:6);
       const th=ps.slice(0,maxTh);
       const strip=th.length
-        ? '<div class="mini'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="">').join('')+'</div></div>'
+        ? '<div class="mini'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false">').join('')+'</div></div>'
         : '<div class="mini'+fmtCls+'"><div class="nil">还没有照片</div></div>';
       return '<div class="row" data-act="roll" data-id="'+r.id+'">'+
         '<div class="canbay">'+canister(r.stock,r.iso)+'</div>'+
@@ -2040,7 +2049,7 @@ function refreshList(){
     const maxTh=r.format==='半格'?8:(r.format==='120'?5:6);
     const th=ps.slice(0,maxTh);
     const strip=th.length
-      ? '<div class="mini arc-strip'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="">').join('')+'</div></div>'
+      ? '<div class="mini arc-strip'+fmtCls+'"><div class="fr">'+th.map(p=>'<img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false">').join('')+'</div></div>'
       : '<div class="mini arc-strip'+fmtCls+'"><div class="nil">还没有照片</div></div>';
     const footMeta=[r.camera,r.lens,r.location].filter(Boolean).join(' · ')||'未填写器材与地点';
     return '<div class="arc-row" data-act="roll" data-id="'+r.id+'">'+
@@ -2137,7 +2146,7 @@ function filmStrip(items,slots,fmt,rowIdx){
     if(p){
       const picked=ui.orgMode&&ui.orgSel.includes(p.id);
       cells+='<div class="cell'+(picked?' picked':'')+(p.reject?' rej':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
-        '<img src="'+p.src+'" alt="">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
+        '<img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
     }else{cells+='<div class="cell blank"></div>';}
   }
   return '<div class="ostrip'+fmtCls+'" data-n="'+n+'" data-fmt="'+esc(fmt||'135')+'">'+topRail+'<div class="cells">'+cells+'</div>'+botRail+'</div>';
@@ -2163,7 +2172,7 @@ function gridHTML(ps){
   return '<div class="grid">'+ps.map(p=>{
     const picked=ui.orgMode&&ui.orgSel.includes(p.id);
     return '<div class="gcell'+(picked?' picked':'')+(p.reject?' rej':'')+'" data-act="'+(ui.orgMode?'orgpick':'photo')+'" data-id="'+p.id+'">'+
-      '<img src="'+p.src+'" alt="">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
+      '<img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false">'+(ui.orgMode?'<div class="chk">'+(picked?'✓':'')+'</div>':badgesHTML(p))+'</div>';
   }).join('')+'</div>';
 }
 
@@ -2819,13 +2828,13 @@ function polarFrame(p,extra){
   if(f==='addframe'){
     const cap=(p.title||'').trim(), dt=p.date?dateLabel(p.date):'';
     return '<div class="pframe '+sp.cls+' f-addframe'+(extra?' '+extra:'')+'">'+
-      '<div class="pimg"><img src="'+p.src+'" alt=""></div>'+
+      '<div class="pimg"><img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false"></div>'+
       '<div class="pcap"><b>'+esc(cap||(p.type==='Go'?dt:''))+'</b>'+
       (dt&&p.type!=='Go'?'<small>'+esc(dt)+'</small>':'')+'</div></div>';
   }
   const dots=(f==='acrylic')?'<i class="acdot d1"></i><i class="acdot d2"></i><i class="acdot d3"></i><i class="acdot d4"></i>':'';
   return '<div class="pframe pshell '+sp.cls+' s-'+f+(extra?' '+extra:'')+'">'+
-    dots+'<div class="pshell-inner"><img src="'+p.src+'" alt=""></div></div>';
+    dots+'<div class="pshell-inner"><img src="'+p.src+'" alt="" loading="lazy" decoding="async" draggable="false"></div></div>';
 }
 
 function viewPolar(){
@@ -2870,7 +2879,15 @@ function viewPolar(){
    bottomDock(ui.pldView==='albums'&&!curAlb?'newalbum':'shot', ui.pldView==='albums'&&!curAlb?'新建主题相册':'上传拍立得 / 宝丽来');
   refreshPolar();markChips();
   const pq=document.getElementById('pq');
-  if(pq){pq.addEventListener('input',()=>{ui.pq=pq.value;refreshPolar();});if(ui.psearchOpen&&!ui.pq)pq.focus();}
+  if(pq){
+    let t2=null;
+    pq.addEventListener('input',()=>{
+      ui.pq=pq.value;
+      clearTimeout(t2);
+      t2=setTimeout(()=>refreshPolar(),110);
+    });
+    if(ui.psearchOpen&&!ui.pq)pq.focus();
+  }
 }
 
 function refreshPolar(){
