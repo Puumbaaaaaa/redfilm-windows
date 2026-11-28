@@ -1216,6 +1216,55 @@ body{background:var(--bg);display:block;overflow:hidden}
   .arc-strip img{height:42px}
 }
 
+
+/* =================================================================
+   桌面端交互补丁：手机原型里靠"手指滑"的地方，桌面上要能滚/能拖
+   ================================================================= */
+@media (hover:hover) and (pointer:fine){
+  /* 横向索引条：恢复细滑轨（触屏仍保持无滑轨） */
+  #phone .pickers,#phone .chips,#phone .presetrow,#phone .led-chips{
+    scrollbar-width:thin;
+    scrollbar-color:color-mix(in srgb,var(--text) 28%,transparent) transparent;
+  }
+  #phone .pickers::-webkit-scrollbar,
+  #phone .chips::-webkit-scrollbar,
+  #phone .presetrow::-webkit-scrollbar,
+  #phone .led-chips::-webkit-scrollbar{display:block;height:7px;background:transparent}
+  #phone .pickers::-webkit-scrollbar-thumb,
+  #phone .chips::-webkit-scrollbar-thumb,
+  #phone .presetrow::-webkit-scrollbar-thumb,
+  #phone .led-chips::-webkit-scrollbar-thumb{
+    background:color-mix(in srgb,var(--text) 22%,transparent);border-radius:4px;
+  }
+  #phone .pickers::-webkit-scrollbar-thumb:hover,
+  #phone .chips::-webkit-scrollbar-thumb:hover,
+  #phone .presetrow::-webkit-scrollbar-thumb:hover,
+  #phone .led-chips::-webkit-scrollbar-thumb:hover{
+    background:color-mix(in srgb,var(--text) 38%,transparent);
+  }
+  #phone .pickers,#phone .chips,#phone .presetrow,#phone .led-chips{cursor:grab}
+  #phone .pickers.dragging,#phone .chips.dragging,#phone .presetrow.dragging,#phone .led-chips.dragging{
+    cursor:grabbing;user-select:none;
+  }
+
+  /* 正文竖向滚动条：桌面用户需要看到"这里能滚" */
+  #phone .body{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text) 20%,transparent) transparent}
+  #phone .body::-webkit-scrollbar{display:block;width:10px}
+  #phone .body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--text) 16%,transparent);border-radius:5px}
+  #phone .body::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--text) 30%,transparent)}
+
+  /* 大图两侧的翻页按钮：桌面没有"左右滑"的手势，给它明确的按钮 */
+  .pnav{display:flex;align-items:center;justify-content:center;gap:18px;padding:6px 0 2px}
+  .pnav button{
+    width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.14);color:#FFF;cursor:pointer;font-size:18px;line-height:1;
+    display:grid;place-items:center;transition:background .15s,border-color .15s;
+  }
+  .pnav button:hover:not(:disabled){background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.4)}
+  .pnav span{font-size:11px;color:#8C857B;font-variant-numeric:tabular-nums}
+  .pnav button:disabled{opacity:.28;cursor:default}
+  .pnav button:disabled:hover{background:rgba(255,255,255,.08)}
+}
 </style>
 </head>
 <body>
@@ -2127,6 +2176,11 @@ function viewPhoto(id){
     '<div class="sheet"><div class="t1">'+esc(r.stock||'')+' · '+esc(r.title||'')+'</div>'+
       '<div class="t2">'+esc(r.camera||'')+(r.camera?' · ':'')+esc(dateLabel(r.date))+' · 第 '+p.frame+' 帧</div>'+
       (p.note?'<div class="pnotebox" data-pact="pnote" data-id="'+p.id+'">'+esc(p.note)+'</div>':'')+
+      '<div class="pnav">'+
+        '<button data-pact="prev" '+(idx<=0?'disabled':'')+' aria-label="上一张">‹</button>'+
+        '<span>'+(idx+1)+' / '+ps.length+'</span>'+
+        '<button data-pact="next" '+(idx>=ps.length-1?'disabled':'')+' aria-label="下一张">›</button>'+
+      '</div>'+
       '<div class="acts">'+
         '<button class="act '+(p.reject?'on':'')+'" data-pact="reject" data-id="'+p.id+'">'+(p.reject?'✕ 已标废片':'✕ 标为废片')+'</button>'+
         '<button class="act '+(isCover?'on':'')+'" data-pact="setcover" data-id="'+p.id+'">'+(isCover?'当前封面':'设为封面')+'</button>'+
@@ -2140,6 +2194,8 @@ function viewPhoto(id){
     const b=e.target.closest('[data-pact]');if(!b)return;
     const a=b.dataset.pact;
     if(a==='closephoto'){el.remove();if(route.name==='roll')viewRoll(route.id);}
+    else if(a==='prev'){const ni=idx-1;if(ni>=0)viewPhoto(ps[ni].id);return;}
+    else if(a==='next'){const ni=idx+1;if(ni<ps.length)viewPhoto(ps[ni].id);return;}
     else if(a==='reject'){
       p.reject=!p.reject;save();
       if(ui.hideReject&&p.reject){
@@ -2175,6 +2231,17 @@ function viewPhoto(id){
     const ni=dx<0?idx+1:idx-1;
     if(ni>=0&&ni<ps.length)viewPhoto(ps[ni].id);
   },{passive:true});
+  // 桌面：按住鼠标拖一下同样能翻页
+  let mx=null;
+  const stage=el.querySelector('.stage');
+  stage.addEventListener('mousedown',e=>{if(e.button===0){mx=e.clientX;}});
+  stage.addEventListener('mouseup',e=>{
+    if(mx===null)return;
+    const dx=e.clientX-mx;mx=null;
+    if(Math.abs(dx)<60)return;
+    const ni=dx<0?idx+1:idx-1;
+    if(ni>=0&&ni<ps.length)viewPhoto(ps[ni].id);
+  });
 }
 
 async function loadFramedSource(p, opts) {
@@ -2980,6 +3047,15 @@ function polarDetail(id){
     const ni=dx<0?curIdx+1:curIdx-1;
     if(ni>=0&&ni<list.length)polarDetail(list[ni].id);
   },{passive:true});
+  let mx0=null;
+  stage.addEventListener('mousedown',e=>{if(e.button===0)mx0=e.clientX;});
+  stage.addEventListener('mouseup',e=>{
+    if(mx0===null)return;
+    const dx=e.clientX-mx0;mx0=null;
+    if(Math.abs(dx)<60)return;
+    const ni=dx<0?curIdx+1:curIdx-1;
+    if(ni>=0&&ni<list.length)polarDetail(list[ni].id);
+  });
 }
 
 
@@ -4351,6 +4427,52 @@ window.addEventListener('keydown',e=>{
 if (location.search.indexOf('rfdebug=1') >= 0) {
   window.__RF_DEBUG = { buildFramedPhoto, loadFramedSource, importOne, exportBackup, mergeBackup, MEDIA_OK };
 }
+
+
+/* ---------- 桌面端：横向索引条的滚轮 / 拖拽 ---------- */
+(function enableDesktopHScroll(){
+  if(!window.matchMedia)return;
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  const SEL='.pickers,.chips,.presetrow,.led-chips';
+  const canScroll=el=>el&&el.scrollWidth>el.clientWidth+1;
+
+  document.addEventListener('wheel',e=>{
+    const el=e.target.closest&&e.target.closest(SEL);
+    if(!canScroll(el))return;
+    if(Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;   // 已经是横向滚轮就交给浏览器
+    el.scrollLeft+=e.deltaY;
+    e.preventDefault();
+  },{passive:false});
+
+  let drag=null;
+  document.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    const el=e.target.closest&&e.target.closest(SEL);
+    if(!canScroll(el))return;
+    drag={el,x:e.clientX,left:el.scrollLeft,moved:false,pid:e.pointerId};
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.moved&&Math.abs(dx)<5)return;
+    drag.moved=true;
+    drag.el.classList.add('dragging');
+    drag.el.scrollLeft=drag.left-dx;
+    e.preventDefault();
+  });
+  document.addEventListener('pointerup',e=>{
+    if(!drag)return;
+    const d=drag;drag=null;
+    d.el.classList.remove('dragging');
+    try{d.el.releasePointerCapture(d.pid);}catch(_){}
+    if(d.moved){
+      const kill=ev=>{ev.stopPropagation();ev.preventDefault();document.removeEventListener('click',kill,true);};
+      document.addEventListener('click',kill,true);
+    }
+  });
+  document.addEventListener('pointercancel',()=>{if(drag){drag.el.classList.remove('dragging');drag=null;}});
+})();
 
 /* ---------- 启动 ---------- */
 (async function boot(){
