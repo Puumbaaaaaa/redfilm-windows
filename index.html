@@ -2118,7 +2118,7 @@ function viewPhoto(id){
   const isCover=(r.coverId===p.id)||(!r.coverId&&photosOf(r.id)[0]&&photosOf(r.id)[0].id===p.id);
   const el=document.createElement('div');el.id='photoView';
   el.innerHTML=
-    '<div class="stage"><img id="pimg" src="'+p.src+'" alt="">'+
+    '<div class="stage"><img id="pimg" src="'+(p.full||p.src)+'" alt="">'+
       '<div class="pbar">'+
         '<button class="ic" data-pact="closephoto" style="background:rgba(0,0,0,.5)" aria-label="返回">'+icon('back')+'</button>'+
         '<span>'+(idx+1)+' / '+ps.length+(p.reject?' · 废片':'')+'</span>'+
@@ -2177,127 +2177,191 @@ function viewPhoto(id){
   },{passive:true});
 }
 
-function buildFramedPhoto(p,r,style){
-  return new Promise(res=>{
-    const im=new Image();
-    im.onload=()=>{
-      if(style==='none'){res(p.src);return;}
-      const iw=im.width, ih=im.height;
-      const maxSide=Math.max(iw,ih);
-      const S=Math.min(1.5,1200/maxSide);
-      const pw=Math.round(iw*S), ph=Math.round(ih*S);
-      const cv=document.createElement('canvas');
-      let W=pw, H=ph, dx=0, dy=0;
-      const meta=[((r.stock||'').toUpperCase()), r.camera, r.lens, dateLabel(r.date)].filter(Boolean).join('  ·  ');
-
-      if(style==='gallery'||style==='darkroom'){
-        const pad=Math.round(Math.min(pw,ph)*0.085);
-        const bot=Math.round(pad*2.15);
-        W=pw+pad*2; H=ph+pad+bot; dx=pad; dy=pad;
-        cv.width=W; cv.height=H;
-        const x=cv.getContext('2d');
-        x.fillStyle=style==='gallery'?'#FAF7F1':'#11100F';
-        x.fillRect(0,0,W,H);
-        x.drawImage(im,dx,dy,pw,ph);
-        x.strokeStyle=style==='gallery'?'rgba(0,0,0,.07)':'rgba(255,255,255,.08)';
-        x.lineWidth=2; x.strokeRect(dx,dy,pw,ph);
-        x.textAlign='center';
-        x.fillStyle=style==='gallery'?'#2B2621':'#EBB04A';
-        x.font='600 '+Math.max(15,Math.round(W*0.022))+'px Georgia,"Songti SC",serif';
-        x.fillText((r.stock||'FILM').toUpperCase()+'  ·  #'+String(p.frame).padStart(2,'0'),W/2,dy+ph+Math.round(bot*0.44));
-        x.fillStyle=style==='gallery'?'#7D756C':'#8E877E';
-        x.font='400 '+Math.max(12,Math.round(W*0.015))+'px -apple-system,Helvetica,Arial';
-        x.fillText(meta,W/2,dy+ph+Math.round(bot*0.74));
-        res(cv.toDataURL('image/jpeg',0.94));return;
-      }
-
-      if(style==='sprocket'){
-        const rail=Math.round(ph*0.175);
-        const side=Math.round(pw*0.045);
-        W=pw+side*2; H=ph+rail*2; dx=side; dy=rail;
-        cv.width=W; cv.height=H;
-        const x=cv.getContext('2d');
-        x.fillStyle='#0B0A09'; x.fillRect(0,0,W,H);
-        x.drawImage(im,dx,dy,pw,ph);
-        // 上下 8 个 KS 齿孔
-        const count=8, hw=Math.round(pw*0.072), hh=Math.round(rail*0.42);
-        const step=(W-hw-side*1.2)/(count-1);
-        x.fillStyle='#F2EDE3';
-        for(let k=0;k<count;k++){
-          const hx=side*0.6+k*step;
-          rrect(x,hx,Math.round((rail-hh)*0.52),hw,hh,hh*0.2);x.fill();
-          rrect(x,hx,H-rail+Math.round((rail-hh)*0.48),hw,hh,hh*0.2);x.fill();
-        }
-        // 胶片边码
-        x.fillStyle='rgba(239,159,39,.82)';
-        x.font='600 '+Math.max(11,Math.round(rail*0.2))+'px "SF Mono",Menlo,monospace';
-        x.fillText((r.stock||'KODAK').toUpperCase()+'   '+p.frame+'A',dx,Math.round(rail*0.24));
-        x.textAlign='right';
-        x.fillText('▶ '+String(p.frame).padStart(2,'0')+'   '+(r.date?stampText(r.date):'35MM'),W-dx,H-Math.round(rail*0.08));
-        res(cv.toDataURL('image/jpeg',0.94));return;
-      }
-
-      // instant 留白拍立得风
-      const pad=Math.round(Math.min(pw,ph)*0.07);
-      const bot=Math.round(pad*3.4);
-      W=pw+pad*2; H=ph+pad+bot; dx=pad; dy=pad;
-      cv.width=W; cv.height=H;
-      const x=cv.getContext('2d');
-      x.fillStyle='#F7F3EA'; x.fillRect(0,0,W,H);
-      x.drawImage(im,dx,dy,pw,ph);
-      const caption=p.note||r.title||(r.stock||'');
-      x.fillStyle='#463E35'; x.textAlign='center'; x.textBaseline='middle';
-      x.font='400 '+Math.max(18,Math.round(W*0.038))+'px -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif';
-      x.fillText(caption.slice(0,22),W/2,dy+ph+bot*0.46);
-      if(r.date){
-        x.fillStyle='rgba(70,62,53,.48)'; x.textAlign='right';
-        x.font='400 '+Math.max(12,Math.round(W*0.018))+'px -apple-system,Helvetica,Arial';
-        x.fillText(dateLabel(r.date),W-pad,H-Math.round(bot*0.16));
-      }
-      res(cv.toDataURL('image/jpeg',0.94));
-    };
-    im.onerror=()=>res(p.src);
-    im.src=p.src;
+async function loadFramedSource(p, opts) {
+  opts = opts || {};
+  const url = opts.source || p.src;
+  if (String(url).startsWith('redfilm://')) {
+    const r = await fetch(url);
+    const blob = await r.blob();
+    return await createImageBitmap(blob);
+  }
+  return await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = url;
   });
 }
 
-function openExportPhotoSheet(p,r){
+function buildFramedPhoto(p, r, style, opts) {
+  opts = opts || {};
+  return loadFramedSource(p, opts).catch(() => null).then(async (im) => {
+    if (!im) return { url: p.full || p.src };
+    if (style === 'none' && !opts.native) return { url: p.src };
+    const iw = im.width, ih = im.height;
+    const maxSide = Math.max(iw, ih);
+    const S = opts.native ? 1 : Math.min(1.5, 1200 / maxSide);
+    const pw = Math.round(iw * S), ph = Math.round(ih * S);
+    const cv = document.createElement('canvas');
+    let W = pw, H = ph, dx = 0, dy = 0;
+    const meta = [((r.stock || '').toUpperCase()), r.camera, r.lens, dateLabel(r.date)].filter(Boolean).join('  · ');
+
+    if (style === 'gallery' || style === 'darkroom') {
+      const pad = Math.round(Math.min(pw, ph) * 0.085);
+      const bot = Math.round(pad * 2.15);
+      W = pw + pad * 2; H = ph + pad + bot; dx = pad; dy = pad;
+      cv.width = W; cv.height = H;
+      const x = cv.getContext('2d');
+      x.fillStyle = style === 'gallery' ? '#FAF7F1' : '#11100F';
+      x.fillRect(0, 0, W, H);
+      x.drawImage(im, dx, dy, pw, ph);
+      x.strokeStyle = style === 'gallery' ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.08)';
+      x.lineWidth = 2; x.strokeRect(dx, dy, pw, ph);
+      x.textAlign = 'center';
+      x.fillStyle = style === 'gallery' ? '#2B2621' : '#EBB04A';
+      x.font = '600 ' + Math.max(15, Math.round(W * 0.022)) + 'px Georgia,"Songti SC",serif';
+      x.fillText((r.stock || 'FILM').toUpperCase() + '  ·  #' + String(p.frame).padStart(2, '0'), W / 2, dy + ph + Math.round(bot * 0.44));
+      x.fillStyle = style === 'gallery' ? '#7D756C' : '#8E877E';
+      x.font = '400 ' + Math.max(12, Math.round(W * 0.015)) + 'px -apple-system,Helvetica,Arial';
+      x.fillText(meta, W / 2, dy + ph + Math.round(bot * 0.74));
+      return finish(cv, opts);
+    }
+
+    if (style === 'sprocket') {
+      const rail = Math.round(ph * 0.175);
+      const side = Math.round(pw * 0.045);
+      W = pw + side * 2; H = ph + rail * 2; dx = side; dy = rail;
+      cv.width = W; cv.height = H;
+      const x = cv.getContext('2d');
+      x.fillStyle = '#0B0A09'; x.fillRect(0, 0, W, H);
+      x.drawImage(im, dx, dy, pw, ph);
+      const count = 8, hw = Math.round(pw * 0.072), hh = Math.round(rail * 0.42);
+      const step = (W - hw - side * 1.2) / (count - 1);
+      x.fillStyle = '#F2EDE3';
+      for (let k = 0; k < count; k++) {
+        const hx = side * 0.6 + k * step;
+        rrect(x, hx, Math.round((rail - hh) * 0.52), hw, hh, hh * 0.2); x.fill();
+        rrect(x, hx, H - rail + Math.round((rail - hh) * 0.48), hw, hh, hh * 0.2); x.fill();
+      }
+      x.fillStyle = 'rgba(239,159,39,.82)';
+      x.font = '600 ' + Math.max(11, Math.round(rail * 0.2)) + 'px "SF Mono",Menlo,monospace';
+      x.fillText((r.stock || 'KODAK').toUpperCase() + '   ' + p.frame + 'A', dx, Math.round(rail * 0.24));
+      x.textAlign = 'right';
+      x.fillText('▶ ' + String(p.frame).padStart(2, '0') + '   ' + (r.date ? stampText(r.date) : '35MM'), W - dx, H - Math.round(rail * 0.08));
+      return finish(cv, opts);
+    }
+
+    // instant 留白拍立得风
+    const pad = Math.round(Math.min(pw, ph) * 0.07);
+    const bot = Math.round(pad * 3.4);
+    W = pw + pad * 2; H = ph + pad + bot; dx = pad; dy = pad;
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#F7F3EA'; x.fillRect(0, 0, W, H);
+    x.drawImage(im, dx, dy, pw, ph);
+    const caption = p.note || r.title || (r.stock || '');
+    x.fillStyle = '#463E35'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '400 ' + Math.max(18, Math.round(W * 0.038)) + 'px -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif';
+    x.fillText(caption.slice(0, 22), W / 2, dy + ph + bot * 0.46);
+    if (r.date) {
+      x.fillStyle = 'rgba(70,62,53,.48)'; x.textAlign = 'right';
+      x.font = '400 ' + Math.max(12, Math.round(W * 0.018)) + 'px -apple-system,Helvetica,Arial';
+      x.fillText(dateLabel(r.date), W - pad, H - Math.round(bot * 0.16));
+    }
+    return finish(cv, opts);
+  });
+}
+
+async function finish(cv, opts) {
+  if (opts && opts.asBlob) {
+    const type = opts.format === 'jpeg' ? 'image/jpeg' : 'image/png';
+    const blob = await new Promise((res) => cv.toBlob(res, type, 0.95));
+    return { blob, type };
+  }
+  return { url: cv.toDataURL('image/jpeg', 0.94) };
+}
+
+function openExportPhotoSheet(p, r) {
   closeModals();
-  let curStyle=ui.exportFrame||'gallery';
-  const mask=document.createElement('div');mask.className='sheetmask';
-  mask.innerHTML='<div class="inner"><h4>导出照片 · 选择相框</h4>'+
-    '<div class="expstage" id="expStage"><span style="font-size:11px;color:#857E75">渲染中…</span></div>'+
-    '<div class="chips" id="expChips">'+EXPORT_FRAMES.map(f=>
-      '<div class="chip'+(curStyle===f[0]?' on':'')+'" data-ef="'+f[0]+'">'+f[1]+'</div>').join('')+'</div>'+
-    '<div style="display:flex;gap:8px;margin-top:2px">'+
-      '<button class="btn ghost" data-mact="close">取消</button>'+
-      '<button class="btn pri" data-mact="download">保存成图</button>'+
+  let curStyle = ui.exportFrame || 'gallery';
+  let curFmt = ui.exportFormat || 'png';
+  const hasOriginal = !!(p.sha && MEDIA_OK);
+  const mask = document.createElement('div'); mask.className = 'sheetmask';
+  mask.innerHTML = '<div class="inner"><h4>导出照片</h4>' +
+    '<div class="expstage" id="expStage"><span style="font-size:11px;color:#857E75">渲染中…</span></div>' +
+    '<div class="chips" id="expChips">' + EXPORT_FRAMES.map(f =>
+      '<div class="chip' + (curStyle === f[0] ? ' on' : '') + '" data-ef="' + f[0] + '">' + f[1] + '</div>').join('') + '</div>' +
+    (hasOriginal ? '<div class="chips" id="expFmt" style="margin-top:6px">' +
+      '<div class="chip' + (curFmt === 'png' ? ' on' : '') + '" data-fmt="png">PNG 无损</div>' +
+      '<div class="chip' + (curFmt === 'jpeg' ? ' on' : '') + '" data-fmt="jpeg">JPEG 95</div></div>' : '') +
+    '<div style="font-size:10.5px;color:#857E75;margin-top:6px">' +
+      (hasOriginal ? '带框图按原图像素重绘，不缩放；「导出原图」为字节级复制。' : '这卷是老库里的压缩图，无法还原原图。') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<button class="btn ghost" data-mact="close">取消</button>' +
+      (hasOriginal ? '<button class="btn" data-mact="orig">导出原图</button>' : '') +
+      '<button class="btn pri" data-mact="download">保存成图</button>' +
     '</div></div>';
   document.getElementById('phone').appendChild(mask);
-  let lastUrl=null;
-  const paint=()=>{
-    buildFramedPhoto(p,r,curStyle).then(url=>{
-      lastUrl=url;
-      const st=mask.querySelector('#expStage');
-      if(st&&url)st.innerHTML='<img src="'+url+'" alt="导出预览">';
+  let lastUrl = null;
+  const paint = () => {
+    buildFramedPhoto(p, r, curStyle).then(o => {
+      lastUrl = o && o.url;
+      const st = mask.querySelector('#expStage');
+      if (st && lastUrl) st.innerHTML = '<img src="' + lastUrl + '" alt="导出预览">';
     });
   };
   paint();
-  mask.addEventListener('click',ev=>{
-    if(ev.target===mask){mask.remove();return;}
-    const ch=ev.target.closest('[data-ef]');
-    if(ch){
-      curStyle=ch.dataset.ef;ui.exportFrame=curStyle;
-      mask.querySelectorAll('[data-ef]').forEach(x=>x.classList.toggle('on',x.dataset.ef===curStyle));
-      paint();return;
+  const fileName = (suffix, ext) => ((r.title || 'roll') + '-f' + p.frame + '-' + suffix + '.' + ext).replace(/[\\/:*?"<>|]/g, '_');
+
+  mask.addEventListener('click', async ev => {
+    if (ev.target === mask) { mask.remove(); return; }
+    const ef = ev.target.closest('[data-ef]');
+    if (ef) {
+      curStyle = ef.dataset.ef; ui.exportFrame = curStyle;
+      mask.querySelectorAll('[data-ef]').forEach(x => x.classList.toggle('on', x.dataset.ef === curStyle));
+      paint(); return;
     }
-    const b=ev.target.closest('[data-mact]');if(!b)return;
-    if(b.dataset.mact==='close'){mask.remove();return;}
-    if(b.dataset.mact==='download'&&lastUrl){
-      const a2=document.createElement('a');
-      a2.href=lastUrl;a2.download='redfilm-'+(r.title||'roll')+'-f'+p.frame+'-'+curStyle+'.jpg';
-      document.body.appendChild(a2);a2.click();a2.remove();
-      toast('已保存导出图片');mask.remove();
+    const fm = ev.target.closest('[data-fmt]');
+    if (fm) {
+      curFmt = fm.dataset.fmt; ui.exportFormat = curFmt;
+      mask.querySelectorAll('[data-fmt]').forEach(x => x.classList.toggle('on', x.dataset.fmt === curFmt));
+      return;
+    }
+    const b = ev.target.closest('[data-mact]'); if (!b) return;
+    if (b.dataset.mact === 'close') { mask.remove(); return; }
+
+    if (b.dataset.mact === 'orig' && hasOriginal) {
+      b.disabled = true;
+      try {
+        const out = await RFAPI.exportOriginal(p.sha, p.ext, fileName('原图', (p.ext || '.jpg').replace('.', '')));
+        if (out && out.ok) { toast('已导出原图 · ' + Math.round(out.bytes / 1024) + 'KB'); mask.remove(); }
+      } catch (e) { toast('导出失败：' + (e.message || e)); }
+      b.disabled = false; return;
+    }
+
+    if (b.dataset.mact === 'download') {
+      if (!hasOriginal) {
+        if (!lastUrl) return;
+        const a2 = document.createElement('a');
+        a2.href = lastUrl; a2.download = fileName(curStyle, 'jpg');
+        document.body.appendChild(a2); a2.click(); a2.remove();
+        toast('已保存导出图片'); mask.remove(); return;
+      }
+      b.disabled = true;
+      try {
+        if (curStyle === 'none') {
+          const out = await RFAPI.exportOriginal(p.sha, p.ext, fileName('原图', (p.ext || '.jpg').replace('.', '')));
+          if (out && out.ok) { toast('已导出原图'); mask.remove(); }
+        } else {
+          const o = await buildFramedPhoto(p, r, curStyle, { native: true, asBlob: true, format: curFmt, source: p.full });
+          if (!o || !o.blob) { toast('渲染失败'); b.disabled = false; return; }
+          const buf = await o.blob.arrayBuffer();
+          const ext = curFmt === 'jpeg' ? 'jpg' : 'png';
+          const out = await RFAPI.saveImage(buf, fileName(curStyle, ext), ext);
+          if (out && out.ok) { toast('已保存 ' + curFmt.toUpperCase() + ' · ' + Math.round(out.bytes / 1024) + 'KB'); mask.remove(); }
+        }
+      } catch (e) { toast('导出失败：' + (e.message || e)); }
+      b.disabled = false; return;
     }
   });
 }
@@ -2413,9 +2477,57 @@ function onPickBatch(e,target){
   let i=0;
   (function next(){
     if(i>=files.length){renderImportGrid(target);return;}
-    thumb(files[i++],960).then(t=>{arr.push(t);renderImportGrid(target);next();}).catch(()=>next());
+    importOne(files[i++]).then(t=>{arr.push(t);renderImportGrid(target);next();}).catch(()=>next());
   })();
 }
+/* ---------- 媒体库：原图落盘 + 双档缩略图 ---------- */
+const RFAPI = (typeof window !== 'undefined' && window.RF) ? window.RF : null;
+const MEDIA_OK = !!(RFAPI && RFAPI.importFile);
+const mediaUrlOf = (sha, ext) => 'redfilm://media/' + sha.slice(0, 2) + '/' + sha + ext;
+const thumbUrlOf = (sha, kind) => 'redfilm://thumb/' + sha + '_' + kind + '.webp';
+
+async function encodeThumbBlob(bmp, max) {
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  return await new Promise(r => cv.toBlob(r, 'image/webp', 0.84));
+}
+
+/* 原图复制进库（主进程按 sha256 去重），渲染进程只负责解码/生成缩略图 */
+async function importOne(file) {
+  if (!MEDIA_OK) { console.warn('[redfilm] 媒体库不可用，退回旧压缩路径'); return thumb(file, 1200); }
+  const buf = await file.arrayBuffer();
+  const rec = await RFAPI.importBuffer(file.name || ('photo' + (file.type === 'image/png' ? '.png' : '.jpg')), buf);
+  const bmp = await createImageBitmap(file);
+  for (const k of ['s', 'm']) {
+    const blob = await encodeThumbBlob(bmp, k === 's' ? 320 : 1600);
+    await RFAPI.writeThumb(rec.sha, k, await blob.arrayBuffer());
+  }
+  const out = {
+    sha: rec.sha, ext: rec.ext, name: rec.name, bytes: rec.bytes,
+    w: bmp.width, h: bmp.height,
+    src: thumbUrlOf(rec.sha, 'm'), full: mediaUrlOf(rec.sha, rec.ext), media: 'disk'
+  };
+  if (bmp.close) bmp.close();
+  if (db.prefs && db.prefs.importDelete) {
+    const srcPath = (RFAPI.pathFor ? RFAPI.pathFor(file) : '') || file.path || '';
+    if (srcPath) { try { await RFAPI.deleteSource(srcPath); } catch (e) {} }
+  }
+  return out;
+}
+
+/* 导出用：拿到原图的 object URL（失败退回缩略图） */
+async function originalObjectUrl(p) {
+  if (MEDIA_OK && p && p.sha && p.ext) {
+    try {
+      const buf = await RFAPI.readOriginal(p.sha, p.ext);
+      return URL.createObjectURL(new Blob([buf]));
+    } catch (e) {}
+  }
+  return (p && (p.full || p.src)) || '';
+}
+
 function thumb(file,max){
   return new Promise((res,rej)=>{
     const fr=new FileReader();
@@ -2588,7 +2700,7 @@ function buildIndex(id,scale){
       res(cv.toDataURL('image/jpeg',scale<1?0.82:0.94));
     };
     if(!ps.length){draw();return;}
-    ps.forEach((p,i)=>{const im=new Image();im.onload=()=>{imgs[i]=im;step();};im.onerror=()=>step();im.src=p.src;});
+    ps.forEach((p,i)=>{loadFramedSource(p,{}).then(b=>{imgs[i]=b;}).catch(()=>{}).then(()=>step());});
   });
 }
 
@@ -3069,21 +3181,24 @@ function onPickShot(e){
     fr.onload=()=>{
       const im=new Image();
       im.onload=()=>{
-        const outW=ratio>=1?760:Math.round(760*ratio);
-        const outH=ratio>=1?Math.round(760/ratio):760;
+        const OUT=1200;
+        const outW=ratio>=1?OUT:Math.round(OUT*ratio);
+        const outH=ratio>=1?OUT:Math.round(OUT/ratio);
         const cv=document.createElement('canvas');cv.width=outW;cv.height=outH;
         const sr=im.width/im.height;
         let sw=im.width,sh=im.height,sx=0,sy=0;
         if(sr>ratio){sw=im.height*ratio;sx=(im.width-sw)/2;}else{sh=im.width/ratio;sy=(im.height-sh)/2;}
         cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,outW,outH);
-        db.polars.push({
-          id:uid(),src:cv.toDataURL('image/jpeg',0.88),type:ui.shotType,frame:ui.frame||'classic',
-          rawFrame:isFull,albumIds:ui.activeAlbum?[ui.activeAlbum]:[],
-          title:'',date:monthFromTs(f.lastModified),place:'',note:'',fav:false,
-          bx:24+Math.round(Math.random()*160),by:24+Math.round(Math.random()*220),brot:Math.round(Math.random()*16-8),
-          addedAt:Date.now()+added
-        });
-        added++;next();
+        storePolarImage(cv,0.95).then(rec=>{
+          db.polars.push(Object.assign({
+            id:uid(),type:ui.shotType,frame:ui.frame||'classic',
+            rawFrame:isFull,albumIds:ui.activeAlbum?[ui.activeAlbum]:[],
+            title:'',date:monthFromTs(f.lastModified),place:'',note:'',fav:false,
+            bx:24+Math.round(Math.random()*160),by:24+Math.round(Math.random()*220),brot:Math.round(Math.random()*16-8),
+            addedAt:Date.now()+added
+          },rec));
+          added++;next();
+        }).catch(()=>next());
       };
       im.onerror=()=>next();
       im.src=fr.result;
@@ -3512,10 +3627,13 @@ async function savePolar(id){
   if(id){
     const p=db.polars.find(x=>x.id===id);if(p)Object.assign(p,data);
   }else{
-    const p=Object.assign({
-      id:uid(),src:D.src,addedAt:Date.now(),fav:false,
-      bx:24+Math.round(Math.random()*170),by:24+Math.round(Math.random()*230),brot:Math.round(Math.random()*16-8)
-    },data);
+    const base={id:uid(),src:D.src,addedAt:Date.now(),fav:false,
+      bx:24+Math.round(Math.random()*170),by:24+Math.round(Math.random()*230),brot:Math.round(Math.random()*16-8)};
+    let media=null;
+    if(MEDIA_OK&&typeof D.src==='string'&&D.src.startsWith('data:')){
+      try{media=await storePolarImage(D.src,0.95);}catch(e){}
+    }
+    const p=Object.assign(base,media||{},data);
     db.polars.push(p);targetId=p.id;
     ui.shotType=data.type;ui.frame=data.frame;
     db.prefs=Object.assign(db.prefs,{frame:ui.frame,shotType:ui.shotType});
@@ -3706,6 +3824,12 @@ function defaultFrameSheet(){
 }
 
 /* ---------- 设置 ---------- */
+async function fillMediaInfo(){
+  const el=document.getElementById('setMediaInfo');
+  if(!el||!MEDIA_OK||!RFAPI.info)return;
+  try{const info=await RFAPI.info();el.textContent=info.media+' 张原图 · '+info.thumbs+' 个缩略图';el.title=info.lib;}catch(e){}
+}
+
 function viewSettings(){
   const defFrameName=(FRAMES.find(x=>x[0]===ui.frame)||[])[1]||'白框';
   app.innerHTML=
@@ -3716,9 +3840,12 @@ function viewSettings(){
      '<button class="setrow" data-act="theme">胶片暗房主题<span id="setThemeLbl">'+esc((UI_THEMES.find(x=>x.id===(db.prefs&&db.prefs.theme))||UI_THEMES[0]).name)+'</span></button>'+
      '<button class="setrow" data-act="defframe">默认 PLD 电子相框<span id="setDefFrame">'+esc(defFrameName)+'</span></button>'+
      '<button class="setrow" data-act="replaysplash">重播暗房进入动效<span>▶ 预览</span></button>'+
+     '<div class="glabel">媒体库</div>'+
+     '<div class="setrow">原图存储<span id="setMediaInfo">'+(MEDIA_OK?'本机媒体库':'未接入')+'</span></div>'+
+     '<button class="setrow" data-act="toggledelsrc">导入后删除源文件<span>'+(db.prefs&&db.prefs.importDelete?'已开启':'关闭（默认）')+'</span></button>'+
      '<div class="glabel">数据备份</div>'+
-     '<button class="setrow" data-act="export">导出整库备份<span>JSON</span></button>'+
-     '<button class="setrow" data-act="importjson">从备份恢复<span>合并，不覆盖</span></button>'+
+     '<button class="setrow" data-act="export">导出整库备份<span>.redfilm · 含原图</span></button>'+
+     '<button class="setrow" data-act="importjson">从备份恢复<span>.redfilm / JSON · 合并</span></button>'+
      '<button class="setrow" data-act="demo">载入示例数据<span>将替换当前数据</span></button>'+
      '<div class="glabel">本地存储</div>'+
      '<div class="setrow">存储引擎<span>'+esc(storageMode)+'</span></div>'+
@@ -3729,6 +3856,89 @@ function viewSettings(){
      '<div class="glabel">关于</div>'+
      '<div class="setrow">版本<span>RedFilm v2.0 · PLD Lab</span></div>'+
    '</div>';
+  fillMediaInfo();
+}
+
+async function exportBackup(dest){
+  const photos=db.photos.map(p=>{
+    if(!(p.sha&&p.ext))return p;
+    const o=Object.assign({},p);delete o.src;delete o.full;o.media='disk';return o;
+  });
+  const manifest=JSON.stringify({
+    app:'RedFilm',format:6,createdAt:new Date().toISOString(),
+    rolls:db.rolls,photos,polars:db.polars,albums:db.albums,prefs:db.prefs||{}
+  });
+  const seen=new Set(),media=[];
+  photos.forEach(p=>{if(p.sha&&p.ext&&!seen.has(p.sha)){seen.add(p.sha);media.push({sha:p.sha,ext:p.ext});}});
+  return await RFAPI.backupExport(manifest,media,dest);
+}
+
+/* 拍立得电子化结果也进媒体库：canvas 或 dataURL → 原图 + 缩略图 */
+async function storePolarImage(source, quality) {
+  const blob = source instanceof Blob
+    ? source
+    : (typeof source === 'string' && source.startsWith('data:'))
+      ? await (await fetch(source)).blob()
+      : await new Promise((r) => source.toBlob(r, 'image/jpeg', quality || 0.95));
+  if (!MEDIA_OK) {
+    const url = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+    return { src: url };
+  }
+  const buf = await blob.arrayBuffer();
+  const rec = await RFAPI.importBuffer('polaroid-' + Date.now() + '.jpg', buf);
+  const bmp = await createImageBitmap(blob);
+  for (const k of ['s', 'm']) {
+    const t = await encodeThumbBlob(bmp, k === 's' ? 320 : 1600);
+    await RFAPI.writeThumb(rec.sha, k, await t.arrayBuffer());
+  }
+  if (bmp.close) bmp.close();
+  return { sha: rec.sha, ext: rec.ext, src: thumbUrlOf(rec.sha, 'm'), full: mediaUrlOf(rec.sha, rec.ext), media: 'disk' };
+}
+
+/* ---------- 备份合并 / 缩略图重建 ---------- */
+async function mergeBackup(d){
+  if(!d||!Array.isArray(d.rolls))throw new Error('bad manifest');
+  const snap=cloneDb();
+  let n=0,q=0,ph=0;
+  const ids=new Set(db.rolls.map(r=>r.id));
+  d.rolls.forEach(r=>{if(!ids.has(r.id)){db.rolls.push(r);n++;}});
+  const pids=new Set(db.photos.map(p=>p.id));
+  (d.photos||[]).forEach(p=>{
+    if(pids.has(p.id))return;
+    if(p.sha&&p.ext&&(!p.src||String(p.src).startsWith('redfilm://'))){
+      p.src=thumbUrlOf(p.sha,'m');p.full=mediaUrlOf(p.sha,p.ext);p.media='disk';
+    }
+    db.photos.push(p);ph++;
+  });
+  const qids=new Set(db.polars.map(p=>p.id));
+  (d.polars||[]).forEach(p=>{if(!qids.has(p.id)){db.polars.push(p);q++;}});
+  const aids=new Set(db.albums.map(a=>a.id));
+  (d.albums||[]).forEach(a=>{if(!aids.has(a.id))db.albums.push(a);});
+  if(d.prefs)db.prefs=Object.assign({},db.prefs,d.prefs);
+  const ok=await save();
+  if(!ok){db=snap;throw new Error('save failed');}
+  render();
+  return n+' 卷 · '+ph+' 帧 · '+q+' 张拍立得';
+}
+
+async function rebuildThumbs(list){
+  const seen=new Set();
+  for(const p of list){
+    if(seen.has(p.sha))continue;seen.add(p.sha);
+    try{
+      const bmp=await loadFramedSource({src:mediaUrlOf(p.sha,p.ext)},{});
+      const b=document.createElement('canvas');
+      const s=document.createElement('canvas');
+      for(const [k,max] of [['s',320],['m',1600]]){
+        const sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+        const w=Math.max(1,Math.round(bmp.width*sc)),hh=Math.max(1,Math.round(bmp.height*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=hh;
+        cv.getContext('2d').drawImage(bmp,0,0,w,hh);
+        const blob=await new Promise(r=>cv.toBlob(r,'image/webp',0.84));
+        await RFAPI.writeThumb(p.sha,k,await blob.arrayBuffer());
+      }
+    }catch(e){}
+  }
 }
 
 /* ---------- 全局事件代理 ---------- */
@@ -3741,6 +3951,12 @@ document.addEventListener('click',async e=>{
   if(a==='theme'){openThemeSheet();return;}
   if(a==='quicktheme'){applyTheme(el.dataset.th);save();render();return;}
   if(a==='replaysplash'){go('home');playSplash();return;}
+  if(a==='toggledelsrc'){
+    db.prefs=Object.assign(db.prefs||{},{importDelete:!(db.prefs&&db.prefs.importDelete)});
+    save();viewSettings();
+    toast((db.prefs.importDelete?'开启':'已关闭')+'「导入后删除源文件」');
+    return;
+  }
   if(a==='idxstyle'){
     ui.indexStyle=el.dataset.s||'paper';
     document.querySelectorAll('#idxStyles .chip').forEach(x=>x.classList.toggle('on',x.dataset.s===ui.indexStyle));
@@ -3912,7 +4128,7 @@ document.addEventListener('click',async e=>{
     else{
       const r=Object.assign({id:uid(),addedAt:Date.now(),coverId:null},data);
       db.rolls.push(r);targetId=r.id;
-      ui.newSel.forEach((s,i)=>{db.photos.push({id:uid(),rollId:r.id,src:s.src,frame:i+1,fav:false,note:'',w:s.w,h:s.h});});
+      ui.newSel.forEach((s,i)=>{db.photos.push({id:uid(),rollId:r.id,src:s.src,full:s.full,sha:s.sha,ext:s.ext,media:s.media,frame:i+1,reject:false,note:'',w:s.w,h:s.h});});
     }
     const ok=await save();if(!ok){db=snap;return;}
     const addedCount=id?0:ui.newSel.length;ui.newSel=[];
@@ -3948,7 +4164,7 @@ document.addEventListener('click',async e=>{
     const snap=cloneDb(), dv=document.getElementById('i-date');
     if(dv&&dv.value){const r0=roll(id);if(r0)r0.date=dv.value;}
     const existed=photosOf(id).length;
-    ui.sel.forEach((s,i)=>{db.photos.push({id:uid(),rollId:id,src:s.src,frame:existed+i+1,fav:false,note:'',w:s.w,h:s.h});});
+    ui.sel.forEach((s,i)=>{db.photos.push({id:uid(),rollId:id,src:s.src,full:s.full,sha:s.sha,ext:s.ext,media:s.media,frame:existed+i+1,reject:false,note:'',w:s.w,h:s.h});});
     const ok=await save();if(!ok){db=snap;return;}
     const n=ui.sel.length;ui.sel=[];toast('已入库 '+n+' 张');go('roll',{id:id});return;
   }
@@ -3975,12 +4191,23 @@ document.addEventListener('click',async e=>{
     toast('索引图已下载');return;
   }
 
+
+
   if(a==='export'){
-    const data=JSON.stringify({rolls:db.rolls,photos:db.photos,polars:db.polars,albums:db.albums,prefs:db.prefs||{},v:5},null,1);
-    const blob=new Blob([data],{type:'application/json'});
-    const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='redfilm-backup.json';
-    document.body.appendChild(a2);a2.click();setTimeout(()=>{URL.revokeObjectURL(a2.href);a2.remove();},1000);
-    toast('备份已导出');return;
+    if(!MEDIA_OK){
+      const data=JSON.stringify({rolls:db.rolls,photos:db.photos,polars:db.polars,albums:db.albums,prefs:db.prefs||{},v:5},null,1);
+      const blob=new Blob([data],{type:'application/json'});
+      const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='redfilm-backup.json';
+      document.body.appendChild(a2);a2.click();setTimeout(()=>{URL.revokeObjectURL(a2.href);a2.remove();},1000);
+      toast('已导出 JSON（本环境无媒体库，不含原图）');return;
+    }
+    const n=db.photos.filter(p=>p.sha).length;
+    toast('正在打包 ' + n + ' 张原图…');
+    exportBackup().then(r=>{
+      if(!r||!r.ok){if(r&&r.canceled)toast('已取消');return;}
+      toast('备份完成 · ' + (r.media||0) + ' 张原图 · ' + Math.round(r.bytes/1048576) + 'MB' + (r.missing?'（缺 '+r.missing+' 张）':''));
+    }).catch(err=>toast('导出失败：'+(err.message||err)));
+    return;
   }
   if(a==='importjson'){
     const inp=document.createElement('input');inp.type='file';inp.accept='application/json';
@@ -4002,6 +4229,29 @@ document.addEventListener('click',async e=>{
       fr.readAsText(f);
     };
     inp.click();return;
+  }
+  if(a==='importjson'){
+    if(!MEDIA_OK){
+      const inp=document.createElement('input');inp.type='file';inp.accept='application/json';
+      inp.onchange=()=>{
+        const f=inp.files[0];if(!f)return;
+        const fr=new FileReader();
+        fr.onload=async ()=>{try{await mergeBackup(JSON.parse(fr.result));}catch(err){toast('备份文件格式无法识别');}};
+        fr.readAsText(f);
+      };
+      inp.click();return;
+    }
+    toast('选择备份文件…');
+    RFAPI.backupImport().then(async r=>{
+      if(!r||!r.ok){if(r&&r.canceled)toast('已取消');return;}
+      let d=null;
+      try{ d=JSON.parse(r.manifest); }catch(e){ toast('备份内容损坏'); return; }
+      const n=await mergeBackup(d);
+      const pending=db.photos.filter(p=>p.sha&&p.ext);
+      if(r.kind==='redfilm'&&pending.length) rebuildThumbs(pending);
+      toast((r.kind==='redfilm'?'已恢复 '+r.restored+' 张原图 · ':'已导入 JSON · ')+n);
+    }).catch(err=>toast('恢复失败：'+(err.message||err)));
+    return;
   }
   if(a==='clear'){
     openConfirm({title:'清空全部数据？',desc:'将删除本机所有胶卷、照片、拍立得与相册（4 秒内可点撤销恢复）。',okText:'确认清空',danger:true,onOk:()=>{
@@ -4036,8 +4286,8 @@ function renderSidebar(){
       UI_THEMES.map(t=>'<button class="sb-th'+(curTh===t.id?' on':'')+'" data-act="quicktheme" data-th="'+t.id+'" title="'+t.name+'"><i style="background:'+t.bg+'"></i><i style="background:'+t.c2+'"></i></button>').join('')+
     '</div></div>'+
     '<div class="sb-foot">'+
-      '<button class="sb-item" data-act="export"><span>导出同步备份</span><i>JSON</i></button>'+
-      '<button class="sb-item" data-act="importjson"><span>导入手机备份</span><i>合并</i></button>'+
+      '<button class="sb-item" data-act="export"><span>导出整库备份</span><i>.redfilm</i></button>'+
+      '<button class="sb-item" data-act="importjson"><span>从备份恢复</span><i>合并</i></button>'+
       '<button class="sb-item'+(route.name==='settings'?' on':'')+'" data-act="settings"><span>设置与数据</span><i>⚙</i></button>'+
       '<div class="sb-tip"><kbd>←</kbd><kbd>→</kbd> 看图 · <kbd>Esc</kbd> 返回<br>拖入照片即导入</div>'+
     '</div>';
@@ -4086,7 +4336,7 @@ window.addEventListener('keydown',e=>{
       (function next(){
         if(i>=files.length){save();toast('已拖入导入 '+added+' 张到当前胶卷');viewRoll(id);return;}
         thumb(files[i++],1200).then(t=>{
-          db.photos.push({id:uid(),rollId:id,src:t.src,frame:existed+added+1,fav:false,note:'',w:t.w,h:t.h});
+          db.photos.push({id:uid(),rollId:id,src:t.src,full:t.full,sha:t.sha,ext:t.ext,media:t.media,frame:existed+added+1,reject:false,note:'',w:t.w,h:t.h});
           added++;next();
         }).catch(()=>next());
       })();
@@ -4097,6 +4347,10 @@ window.addEventListener('keydown',e=>{
     }
   });
 })();
+
+if (location.search.indexOf('rfdebug=1') >= 0) {
+  window.__RF_DEBUG = { buildFramedPhoto, loadFramedSource, importOne, exportBackup, mergeBackup, MEDIA_OK };
+}
 
 /* ---------- 启动 ---------- */
 (async function boot(){
